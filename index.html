@@ -1,753 +1,694 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ArboTTS Studio — Client-Side WebAssembly Bilingual TTS & Voice Cloning</title>
-  <meta name="description" content="Demo sintesis suara Text-to-Speech bilingual Bahasa Indonesia & Inggris 100% di browser tanpa server menggunakan WebAssembly ONNX Runtime dan Voice Cloning in-context.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎙️</text></svg>">
-  <style>
-    :root {
-      --bg: #0b0f19;
-      --surface: #111827;
-      --surface-border: #1f293d;
-      --accent: #38bdf8;
-      --accent-hover: #0284c7;
-      --text: #f3f4f6;
-      --text-muted: #9ca3af;
-      --success: #10b981;
-      --success-hover: #059669;
-      --card-bg: #162032;
-      --chip-bg: #1e293b;
-      --border: #334155;
-    }
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    }
-    body {
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding: 24px 16px;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-    .container {
-      width: 100%;
-      max-width: 860px;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-    header {
-      text-align: center;
-      margin-bottom: 4px;
-    }
-    .logo-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(56, 189, 248, 0.12);
-      color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      padding: 4px 14px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      margin-bottom: 12px;
-    }
-    h1 {
-      font-size: 2.2rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      margin-bottom: 6px;
-      background: linear-gradient(135deg, #ffffff 40%, #38bdf8 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .subtitle {
-      color: var(--text-muted);
-      font-size: 0.95rem;
-      max-width: 680px;
-      margin: 0 auto;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--surface-border);
-      border-radius: 16px;
-      padding: 24px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-    }
-    .status-box {
-      background: var(--card-bg);
-      border: 1px solid var(--surface-border);
-      border-radius: 12px;
-      padding: 14px 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      transition: all 0.3s ease;
-    }
-    .status-box.hidden {
-      display: none;
-    }
-    .status-text {
-      font-size: 0.88rem;
-      color: var(--accent);
-      font-weight: 500;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .progress-track {
-      width: 100%;
-      height: 6px;
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 99px;
-      overflow: hidden;
-    }
-    .progress-bar {
-      height: 100%;
-      width: 0%;
-      background: var(--accent);
-      border-radius: 99px;
-      transition: width 0.2s ease;
-    }
-
-    /* Tabs Navigation */
-    .tabs-nav {
-      display: flex;
-      gap: 10px;
-      background: rgba(17, 24, 39, 0.7);
-      padding: 6px;
-      border-radius: 12px;
-      border: 1px solid var(--surface-border);
-    }
-    .tab-btn {
-      flex: 1;
-      padding: 10px 16px;
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--text-muted);
-      font-size: 0.92rem;
-      font-weight: 600;
-      border-radius: 8px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: all 0.2s;
-    }
-    .tab-btn:hover {
-      color: var(--text);
-      background: rgba(255, 255, 255, 0.04);
-    }
-    .tab-btn.active {
-      background: var(--card-bg);
-      color: var(--accent);
-      border-color: rgba(56, 189, 248, 0.3);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-    }
-
-    label {
-      display: block;
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    textarea {
-      width: 100%;
-      min-height: 100px;
-      background: var(--card-bg);
-      border: 1px solid var(--surface-border);
-      border-radius: 12px;
-      padding: 14px;
-      color: var(--text);
-      font-size: 1rem;
-      resize: vertical;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-    textarea:focus {
-      border-color: var(--accent);
-    }
-
-    .presets-group {
-      margin-bottom: 16px;
-    }
-    .presets-row {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-    .preset-label {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--accent);
-      min-width: 45px;
-    }
-    .preset-btn {
-      background: var(--card-bg);
-      border: 1px solid var(--surface-border);
-      color: var(--text-muted);
-      font-size: 0.8rem;
-      padding: 6px 12px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: all 0.2s;
-      user-select: none;
-    }
-    .preset-btn:hover {
-      background: rgba(56, 189, 248, 0.1);
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .speakers-section {
-      margin: 18px 0;
-    }
-    .speakers-category {
-      font-size: 0.75rem;
-      font-weight: 700;
-      color: var(--accent);
-      margin-bottom: 8px;
-      letter-spacing: 0.03em;
-    }
-    .speakers-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-    .speaker-card {
-      background: var(--card-bg);
-      border: 1px solid var(--surface-border);
-      border-radius: 10px;
-      padding: 12px;
-      cursor: pointer;
-      transition: all 0.2s;
-      text-align: left;
-      user-select: none;
-    }
-    .speaker-card:hover {
-      border-color: rgba(56, 189, 248, 0.5);
-      background: rgba(56, 189, 248, 0.05);
-    }
-    .speaker-card.active {
-      background: rgba(56, 189, 248, 0.12);
-      border-color: var(--accent);
-      box-shadow: 0 0 0 1px var(--accent);
-    }
-    .speaker-header {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 700;
-      font-size: 0.95rem;
-      color: var(--text);
-    }
-    .speaker-card.active .speaker-header {
-      color: var(--accent);
-    }
-    .speaker-persona {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      margin-top: 4px;
-      line-height: 1.3;
-    }
-
-    .controls-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-      margin: 18px 0;
-    }
-    .control-card {
-      background: var(--card-bg);
-      border: 1px solid var(--surface-border);
-      border-radius: 12px;
-      padding: 14px;
-    }
-    .lang-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 6px;
-    }
-    .lang-btn {
-      flex: 1;
-      background: var(--surface);
-      border: 1px solid var(--surface-border);
-      color: var(--text);
-      padding: 10px;
-      border-radius: 8px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: center;
-      transition: all 0.2s;
-    }
-    .lang-btn:hover {
-      border-color: rgba(56, 189, 248, 0.4);
-    }
-    .lang-btn.active {
-      background: rgba(56, 189, 248, 0.15);
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .slider-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-top: 8px;
-    }
-    input[type="range"] {
-      flex: 1;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-    .slider-val {
-      font-variant-numeric: tabular-nums;
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: var(--accent);
-      min-width: 42px;
-    }
-
-    .action-btn {
-      width: 100%;
-      background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
-      color: #0b0f19;
-      font-size: 1.02rem;
-      font-weight: 700;
-      border: none;
-      border-radius: 12px;
-      padding: 14px 28px;
-      cursor: pointer;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 10px;
-      transition: opacity 0.2s, transform 0.1s;
-      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);
-    }
-    .action-btn:hover:not(:disabled) {
-      opacity: 0.92;
-      transform: translateY(-1px);
-    }
-    .action-btn:active:not(:disabled) {
-      transform: translateY(0);
-    }
-    .action-btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      box-shadow: none;
-    }
-    .spinner {
-      width: 18px;
-      height: 18px;
-      border: 2px solid rgba(11, 15, 25, 0.3);
-      border-radius: 50%;
-      border-top-color: #0b0f19;
-      animation: spin 0.8s linear infinite;
-    }
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
-    /* Voice Cloning Tab */
-    .clone-notice {
-      background: rgba(56, 189, 248, 0.08);
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      border-radius: 12px;
-      padding: 14px 16px;
-      margin-bottom: 18px;
-      font-size: 0.88rem;
-      color: #bae6fd;
-      line-height: 1.5;
-    }
-    .clone-dropzone {
-      border: 2px dashed rgba(56, 189, 248, 0.3);
-      border-radius: 12px;
-      padding: 24px;
-      text-align: center;
-      background: var(--card-bg);
-      cursor: pointer;
-      transition: all 0.2s;
-      margin-bottom: 16px;
-    }
-    .clone-dropzone:hover, .clone-dropzone.dragover {
-      border-color: var(--accent);
-      background: rgba(56, 189, 248, 0.06);
-    }
-    .analysis-card {
-      background: var(--card-bg);
-      border: 1px solid var(--surface-border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 16px;
-      display: none;
-    }
-    .analysis-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
-    }
-    .analysis-item {
-      background: var(--surface);
-      border: 1px solid var(--surface-border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 0.78rem;
-    }
-    .analysis-item span {
-      color: var(--text-muted);
-      display: block;
-    }
-    .analysis-item strong {
-      color: var(--accent);
-      font-size: 0.92rem;
-      margin-top: 2px;
-      display: block;
-    }
-
-    /* Playback & Output */
-    .output-card {
-      margin-top: 20px;
-      padding-top: 20px;
-      border-top: 1px solid var(--surface-border);
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .output-card.hidden {
-      display: none;
-    }
-    audio {
-      width: 100%;
-      border-radius: 10px;
-      outline: none;
-    }
-    .btn-download {
-      align-self: flex-start;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--surface-border);
-      color: var(--text);
-      font-size: 0.85rem;
-      font-weight: 600;
-      padding: 8px 18px;
-      border-radius: 8px;
-      text-decoration: none;
-      transition: all 0.2s;
-    }
-    .btn-download:hover {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-    }
-    .metric-card {
-      background: var(--card-bg);
-      border: 1px solid var(--surface-border);
-      padding: 10px;
-      border-radius: 10px;
-      text-align: center;
-    }
-    .metric-label {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-    .metric-value {
-      font-size: 1.05rem;
-      font-weight: 700;
-      color: var(--accent);
-      margin-top: 2px;
-    }
-    .phoneme-card {
-      background: var(--card-bg);
-      border: 1px solid var(--surface-border);
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      font-family: monospace;
-      word-break: break-all;
-    }
-
-    footer {
-      text-align: center;
-      margin-top: 16px;
-      color: var(--text-muted);
-      font-size: 0.82rem;
-    }
-    footer a {
-      color: var(--accent);
-      text-decoration: none;
-    }
-    footer a:hover {
-      text-decoration: underline;
-    }
-    @media (max-width: 680px) {
-      h1 { font-size: 1.7rem; }
-      .controls-grid { grid-template-columns: 1fr; }
-      .metrics-grid { grid-template-columns: 1fr 1fr; }
-      .speakers-grid { grid-template-columns: 1fr 1fr; }
-    }
-  </style>
-  <!-- ONNX Runtime Web (WASM SIMD engine) -->
-  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.all.min.js"></script>
+  <title>ArboTTS v2.6 | Sintesis Suara Bahasa Indonesia 22.05 kHz &amp; Studio WebAssembly</title>
+  <meta name="description" content="ArboTTS v2.6 menghadirkan model VITS Bahasa Indonesia Nina 22.05 kHz (FP32 60.57 MB dan INT8 18.43 MB) serta studio sintesis suara bilingual WebAssembly 8.62 MB langsung di browser.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%239E331A'/%3E%3Cpath d='M7 16h3m3-6v12m4-9v6m4-11v16m4-8h2' stroke='%23F7F4EE' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("arbotts-theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var theme = saved === "dark" || saved === "light" ? saved : (prefersDark ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.all.min.js"></script>
+  <script defer src="ui.js"></script>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="logo-badge">
-        <span>⚡</span> 100% Client-Side WebAssembly • 9 MB Nano • Zero Server Cost
-      </div>
-      <h1>ArboTTS Studio 🎙️</h1>
-      <p class="subtitle">
-        Sintesis suara Text-to-Speech bilingual Bahasa Indonesia & Inggris alami berkarakter penyiar berita — ditenagai model ultra-ringan Paradee-8M (9 MB INT8) yang berjalan sepenuhnya di browser Anda pada kualitas studio 24 kHz, dengan 5 persona studio profesional dan Voice Cloning.
-      </p>
-    </header>
+  <a class="skip-link" href="#konten-utama">Lompat ke konten utama</a>
 
-    <div id="status-card" class="status-box">
-      <div id="status-text" class="status-text">Memeriksa status sistem...</div>
-      <div class="progress-track">
-        <div id="progress-bar" class="progress-bar"></div>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="wordmark" href="#beranda">
+        <span class="wordmark-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="10" x2="4" y2="14"></line>
+            <line x1="8" y1="6" x2="8" y2="18"></line>
+            <line x1="12" y1="3" x2="12" y2="21"></line>
+            <line x1="16" y1="7" x2="16" y2="17"></line>
+            <line x1="20" y1="10" x2="20" y2="14"></line>
+          </svg>
+        </span>
+        <span class="wordmark-title">ArboTTS</span>
+        <span class="wordmark-version">v2.6</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Navigasi utama">
+        <a class="nav-link" href="#studio">Studio WASM</a>
+        <a class="nav-link" href="#nina">Nina 22 kHz</a>
+        <a class="nav-link" href="#arsitektur">Arsitektur</a>
+        <a class="nav-link" href="#rilis">Rilis</a>
+      </nav>
+
+      <div class="header-actions">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Beralih ke tema gelap">
+          <svg id="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <svg id="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <span id="theme-toggle-label">Gelap</span>
+        </button>
+
+        <a class="icon-btn" href="https://github.com/ARBO-TEAM/arboTTS" target="_blank" rel="noopener noreferrer" aria-label="Repositori GitHub ARBO-TEAM/arboTTS">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.53 2.87 8.37 6.84 9.73.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.72-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.36 1.12 2.94.86.09-.67.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.38 9.38 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.25 10.25 0 0 0 22 12.26C22 6.58 17.52 2 12 2z"></path>
+          </svg>
+          <span class="gh-label">GitHub</span>
+        </a>
+
+        <button id="menu-toggle" class="icon-btn menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-drawer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+          <span>Menu</span>
+        </button>
       </div>
     </div>
 
-    <!-- TABS NAVIGATION -->
-    <div class="tabs-nav">
-      <button id="tab-nav-studio" class="tab-btn active" type="button">
-        <span>🎭 Studio Karakter Bawaan (5 Persona Studio)</span>
-      </button>
-      <button id="tab-nav-clone" class="tab-btn" type="button">
-        <span>🎙️ Voice Cloning (Unggah Suara Sendiri)</span>
-      </button>
+    <div id="mobile-drawer" class="mobile-drawer" role="region" aria-label="Menu navigasi seluler">
+      <nav class="mobile-nav-list" aria-label="Navigasi seluler">
+        <a class="nav-link" href="#studio">Studio WASM</a>
+        <a class="nav-link" href="#nina">Nina 22 kHz</a>
+        <a class="nav-link" href="#arsitektur">Arsitektur</a>
+        <a class="nav-link" href="#rilis">Rilis v2.6.0</a>
+      </nav>
     </div>
+  </header>
 
-    <!-- MAIN CONTENT CARD -->
-    <main class="card">
-      <!-- TAB 1: STUDIO 7 PERSONA -->
-      <section id="tab-studio">
-        <div class="presets-group">
-          <div class="presets-row">
-            <span class="preset-label">🇮🇩 ID:</span>
-            <span class="preset-btn" data-lang="id" data-text="Halo, selamat datang di ArboTTS Studio. Model suara ini berukuran hanya sembilan megabita dan berjalan sepenuhnya di browser Anda.">👋 Sapaan ArboTTS</span>
-            <span class="preset-btn" data-lang="id" data-text="Pemerintah Indonesia terus mendorong akselerasi transformasi digital di seluruh pelosok negeri.">🇮🇩 Berita Digital</span>
-            <span class="preset-btn" data-lang="id" data-text="Ibu membeli sate ayam dan tempe bacem lezat di tepi jalan sore hari.">🦆 Pepet & Taling</span>
-            <span class="preset-btn" data-lang="id" data-text="Total belanja Anda hari ini adalah seratus dua puluh lima ribu lima ratus rupiah. Terima kasih.">💳 Transaksi Angka</span>
-          </div>
-          <div class="presets-row">
-            <span class="preset-label">🇬🇧 EN:</span>
-            <span class="preset-btn" data-lang="en" data-text="Good morning, and welcome to ArboTTS. The entire neural model runs locally in your browser with high quality 24 kHz audio.">🇬🇧 English Welcome</span>
-            <span class="preset-btn" data-lang="en" data-text="Artificial intelligence and machine learning are transforming modern communication technologies.">🧠 AI & Tech</span>
-            <span class="preset-btn" data-lang="en" data-text="Breaking news: global tech markets showed positive momentum today following the latest report.">🎙️ Broadcast News</span>
-            <span class="preset-btn" data-lang="en" data-text="The old oak tree stood quietly at the edge of the forest, watching generations pass by.">📖 Calm Narration</span>
-          </div>
-        </div>
-
-        <label for="text-input">Teks Kalimat yang Ingin Disuarakan</label>
-        <textarea id="text-input" placeholder="Ketik kalimat di sini...">Halo, selamat datang di ArboTTS Studio. Model suara ini berukuran hanya sembilan megabita dan berjalan sepenuhnya di browser Anda.</textarea>
-
-        <div class="speakers-section">
-          <div class="speakers-category">⭐ PILIHAN PERSONA SUARA STUDIO (24 kHz MASTER):</div>
-          <div class="speakers-grid">
-            <div class="speaker-card active" data-speaker="arbo">
-              <div class="speaker-header"><span>🎙️</span> Arbo</div>
-              <div class="speaker-persona">Penyiar Berita Formal • Wibawa & Tegas</div>
-            </div>
-            <div class="speaker-card" data-speaker="bimo">
-              <div class="speaker-header"><span>📢</span> Bimo</div>
-              <div class="speaker-persona">Baritone Berat & Berbobot • Dokumenter</div>
-            </div>
-            <div class="speaker-card" data-speaker="dimas">
-              <div class="speaker-header"><span>⚡</span> Dimas</div>
-              <div class="speaker-persona">Pria Muda Kasual & Energik • Asisten</div>
-            </div>
-            <div class="speaker-card" data-speaker="danu">
-              <div class="speaker-header"><span>☕</span> Danu</div>
-              <div class="speaker-persona">Narator Santun & Tenang • Audiobook</div>
-            </div>
-            <div class="speaker-card" data-speaker="bayu">
-              <div class="speaker-header"><span>📻</span> Bayu</div>
-              <div class="speaker-persona">Penyiar Radio • Dinamis & Komersial</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="controls-grid">
-          <div class="control-card">
-            <label>Bahasa Pengucapan (Language)</label>
-            <div class="lang-row">
-              <button type="button" class="lang-btn active" id="btn-lang-id" data-lang="id">🇮🇩 Indonesia</button>
-              <button type="button" class="lang-btn" id="btn-lang-en" data-lang="en">🇬🇧 English</button>
-            </div>
-          </div>
-
-          <div class="control-card">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <label style="margin-bottom: 0;">Kecepatan Bicara (Speed)</label>
-              <span id="speed-val" class="slider-val">0.85x</span>
-            </div>
-            <div class="slider-row">
-              <input type="range" id="speed-range" min="0.5" max="1.5" step="0.05" value="0.85">
-            </div>
-          </div>
-        </div>
-
-        <button id="btn-synthesize" class="action-btn" type="button" disabled>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-          Sintesis Suara (Generate Speech)
-        </button>
-      </section>
-
-      <!-- TAB 2: VOICE CLONING -->
-      <section id="tab-clone" style="display: none;">
-        <div class="clone-notice">
-          <strong>🔒 100% Privasi & Client-Side:</strong> Berkas rekaman audio Anda dianalisis langsung di memori browser Web Audio API komputer Anda tanpa pernah dikirim atau diunggah ke server manapun.
-        </div>
-
-        <label>1. Unggah Audio Referensi Suara Anda (5–15 Detik):</label>
-        <div id="clone-dropzone" class="clone-dropzone">
-          <div style="font-size: 2rem; margin-bottom: 6px;">📁</div>
-          <div id="clone-filename" style="font-weight: 700; color: var(--text);">
-            Klik atau Tarik Berkas Audio ke Sini (WAV, MP3, M4A, OGG)
-          </div>
-          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
-            Atau gunakan rekaman suara bicara yang jernih tanpa musik latar
-          </div>
-          <input type="file" id="clone-file-input" accept="audio/*" style="display: none;">
-        </div>
-
-        <!-- Reference Audio Analysis Display -->
-        <div id="clone-analysis" class="analysis-card">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <label style="margin-bottom: 0;">Profil Akustik Suara Terdeteksi</label>
-            <audio id="clone-ref-player" controls style="height: 32px; width: 220px;"></audio>
-          </div>
-          <div class="analysis-grid">
-            <div class="analysis-item">
-              <span>Durasi Audio</span>
-              <strong id="ref-duration">-</strong>
-            </div>
-            <div class="analysis-item">
-              <span>Sample Rate</span>
-              <strong id="ref-sr">-</strong>
-            </div>
-            <div class="analysis-item">
-              <span>Estimasi F0 (Pitch)</span>
-              <strong id="ref-f0">-</strong>
-            </div>
-            <div class="analysis-item">
-              <span>Base Speaker</span>
-              <strong id="ref-speaker">-</strong>
-            </div>
-            <div class="analysis-item">
-              <span>Penyesuaian Timbre</span>
-              <strong id="ref-semitones">-</strong>
-            </div>
-          </div>
-        </div>
-
-        <label for="clone-target-input">2. Kalimat Baru yang Ingin Diucapkan Suara Kloning:</label>
-        <textarea id="clone-target-input" placeholder="Ketik kalimat apapun yang ingin disuarakan...">Halo! Ini adalah contoh suara saya sendiri hasil uji coba kloning kecerdasan buatan ArboTTS yang berjalan langsung di browser.</textarea>
-
-        <div class="controls-grid">
-          <div class="control-card">
-            <label>Bahasa Kloning</label>
-            <div class="lang-row">
-              <button type="button" class="lang-btn active" id="btn-clone-lang-id" data-lang="id">🇮🇩 Indonesia</button>
-              <button type="button" class="lang-btn" id="btn-clone-lang-en" data-lang="en">🇬🇧 English</button>
-            </div>
-          </div>
-
-          <div class="control-card">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <label style="margin-bottom: 0;">Kecepatan Bicara</label>
-              <span id="clone-speed-val" class="slider-val">0.85x</span>
-            </div>
-            <div class="slider-row">
-              <input type="range" id="clone-speed-range" min="0.5" max="1.5" step="0.05" value="0.85">
-            </div>
-          </div>
-        </div>
-
-        <button id="btn-clone-synthesize" class="action-btn" type="button" disabled>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
-          Mulai Kloning & Sintesis Suara
-        </button>
-      </section>
-
-      <!-- AUDIO OUTPUT & METRICS -->
-      <div id="output-section" class="output-card hidden">
-        <label>Hasil Audio Sintesis</label>
-        <audio id="audio-player" controls></audio>
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-          <a id="btn-download" class="btn-download" href="#" download="arbotts_audio.wav">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Unduh Berkas WAV
-          </a>
-        </div>
-
-        <div class="metrics-grid">
-          <div class="metric-card">
-            <div class="metric-label">Mode / Persona</div>
-            <div id="stat-persona" class="metric-value">-</div>
-          </div>
-          <div class="metric-card">
-            <div class="metric-label">Latensi Sintesis</div>
-            <div id="stat-latency" class="metric-value">-</div>
-          </div>
-          <div class="metric-card">
-            <div class="metric-label">Durasi Audio</div>
-            <div id="stat-duration" class="metric-value">-</div>
-          </div>
-          <div class="metric-card">
-            <div class="metric-label">Real-Time Factor</div>
-            <div id="stat-rtf" class="metric-value">-</div>
-          </div>
-        </div>
-
+  <main id="konten-utama">
+    <!-- HERO -->
+    <section id="beranda" class="hero">
+      <div class="shell hero-grid">
         <div>
-          <label>Representasi Fonem (IPA)</label>
-          <div id="stat-phonemes" class="phoneme-card">-</div>
+          <h1 class="hero-title">
+            Sintesis suara Bahasa Indonesia <em>22.05 kHz</em> di CPU dan browser.
+          </h1>
+          <p class="hero-lead">
+            ArboTTS v2.6 memperkenalkan model VITS Nina 22.05 kHz dalam bobot FP32 (60.57 MB) dan INT8 terkuantisasi (18.43 MB) untuk narasi produk berbahasa Indonesia, berdampingan dengan mesin Paradee-8M (8.62 MB) yang berjalan langsung di browser melalui WebAssembly tanpa server.
+          </p>
+          <div class="hero-actions">
+            <a class="btn-primary" href="#studio">Buka Studio WASM</a>
+            <a class="btn-secondary" href="https://github.com/ARBO-TEAM/arboTTS/releases/tag/v2.6.0" target="_blank" rel="noopener noreferrer">Unduh Rilis v2.6.0</a>
+          </div>
+        </div>
+
+        <aside class="metrics-ledger" aria-label="Ringkasan metrik terukur ArboTTS v2.6">
+          <p class="ledger-heading">METRIK TERUKUR / RILIS v2.6.0</p>
+          <dl class="ledger-list">
+            <div class="ledger-item">
+              <dt>UTMOS Validasi Nina</dt>
+              <dd>3.4751</dd>
+              <span class="ledger-sub">FP32 3.14 / INT8 2.94 (eval VO)</span>
+            </div>
+            <div class="ledger-item">
+              <dt>Sample Rate Nina</dt>
+              <dd>22.05 kHz</dd>
+              <span class="ledger-sub">16-bit PCM mono VITS</span>
+            </div>
+            <div class="ledger-item">
+              <dt>Bobot Nina INT8</dt>
+              <dd>18.43 MB</dd>
+              <span class="ledger-sub">FP32 penuh: 60.57 MB</span>
+            </div>
+            <div class="ledger-item">
+              <dt>Eksekusi Runtime</dt>
+              <dd>100% Lokal</dd>
+              <span class="ledger-sub">CPU ONNX dan Browser WASM</span>
+            </div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+
+    <!-- NINA 22.05 KHZ A/B SHOWCASE -->
+    <section id="nina" class="section">
+      <div class="shell">
+        <div class="section-header">
+          <div>
+            <p class="section-kicker">01 / AUDIO SHOWCASE A/B</p>
+            <h2 class="section-title">Nina 22.05 kHz: FP32 vs INT8</h2>
+          </div>
+          <p class="section-desc">
+            Bandingkan keluaran mentah model VITS Bahasa Indonesia Nina pada tiga naskah voiceover produk nyata. Bobot INT8 memangkas ukuran berkas sebesar 70% dari 60.57 MB menjadi 18.43 MB untuk produksi CPU hemat memori.
+          </p>
+        </div>
+
+        <div class="ab-spec-bar">
+          <div class="ab-spec-group">
+            <div class="ab-spec-item">
+              <span class="ab-spec-label">MODEL FP32</span>
+              <span class="ab-spec-val">60.57 MB / UTMOS 3.14</span>
+            </div>
+            <div class="ab-spec-item">
+              <span class="ab-spec-label">MODEL INT8</span>
+              <span class="ab-spec-val">18.43 MB / UTMOS 2.94</span>
+            </div>
+            <div class="ab-spec-item">
+              <span class="ab-spec-label">FORMAT AUDIO</span>
+              <span class="ab-spec-val">WAV 22,050 Hz PCM16</span>
+            </div>
+          </div>
+          <a class="btn-secondary" href="https://github.com/ARBO-TEAM/arboTTS/releases/tag/v2.6.0" target="_blank" rel="noopener noreferrer">Unduh Bobot ONNX v2.6.0</a>
+        </div>
+
+        <div class="ab-list">
+          <article class="ab-row">
+            <div>
+              <div class="ab-clip-meta">
+                <span class="ab-clip-id">KLIP VO_01</span>
+                <span>Narasi Pembuka Produk</span>
+              </div>
+              <h3 class="ab-clip-title">Transformasi Antarmuka HRMS Compass</h3>
+              <blockquote class="ab-transcript">
+                "Transformasi antarmuka HRMS Compass, dari tampilan lama yang padat, menjadi sistem desain monokrom yang bersih dan terarah."
+              </blockquote>
+            </div>
+
+            <div class="ab-players">
+              <div class="ab-player-box">
+                <div class="ab-player-head">
+                  <span class="ab-variant">Nina FP32</span>
+                  <span class="ab-metric-tag">60.57 MB / UTMOS 3.14</span>
+                </div>
+                <audio class="ab-audio" controls preload="metadata" src="samples/nina_fp32_vo01.wav">
+                  Browser Anda tidak mendukung pemutar audio HTML5.
+                </audio>
+                <div class="ab-player-foot">
+                  <span>8.21 dtk / 22.05 kHz</span>
+                  <a class="ab-download-link" href="samples/nina_fp32_vo01.wav" download="nina_fp32_vo01.wav">Unduh WAV</a>
+                </div>
+              </div>
+
+              <div class="ab-player-box">
+                <div class="ab-player-head">
+                  <span class="ab-variant">Nina INT8</span>
+                  <span class="ab-metric-tag">18.43 MB / UTMOS 2.94</span>
+                </div>
+                <audio class="ab-audio" controls preload="metadata" src="samples/nina_int8_vo01.wav">
+                  Browser Anda tidak mendukung pemutar audio HTML5.
+                </audio>
+                <div class="ab-player-foot">
+                  <span>8.23 dtk / 22.05 kHz</span>
+                  <a class="ab-download-link" href="samples/nina_int8_vo01.wav" download="nina_int8_vo01.wav">Unduh WAV</a>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="ab-row">
+            <div>
+              <div class="ab-clip-meta">
+                <span class="ab-clip-id">KLIP VO_03</span>
+                <span>Penjelasan Alur Fitur</span>
+              </div>
+              <h3 class="ab-clip-title">Konfigurasi Hierarki dan Diagram Alur</h3>
+              <blockquote class="ab-transcript">
+                "Di halaman konfigurasi hierarki, alur kerja PTCA kini tampil lebih terstruktur. Diagram alur menampilkan setiap simpul persetujuan secara visual sebelum pengguna memilih template."
+              </blockquote>
+            </div>
+
+            <div class="ab-players">
+              <div class="ab-player-box">
+                <div class="ab-player-head">
+                  <span class="ab-variant">Nina FP32</span>
+                  <span class="ab-metric-tag">60.57 MB / UTMOS 3.14</span>
+                </div>
+                <audio class="ab-audio" controls preload="metadata" src="samples/nina_fp32_vo03.wav">
+                  Browser Anda tidak mendukung pemutar audio HTML5.
+                </audio>
+                <div class="ab-player-foot">
+                  <span>11.84 dtk / 22.05 kHz</span>
+                  <a class="ab-download-link" href="samples/nina_fp32_vo03.wav" download="nina_fp32_vo03.wav">Unduh WAV</a>
+                </div>
+              </div>
+
+              <div class="ab-player-box">
+                <div class="ab-player-head">
+                  <span class="ab-variant">Nina INT8</span>
+                  <span class="ab-metric-tag">18.43 MB / UTMOS 2.94</span>
+                </div>
+                <audio class="ab-audio" controls preload="metadata" src="samples/nina_int8_vo03.wav">
+                  Browser Anda tidak mendukung pemutar audio HTML5.
+                </audio>
+                <div class="ab-player-foot">
+                  <span>11.92 dtk / 22.05 kHz</span>
+                  <a class="ab-download-link" href="samples/nina_int8_vo03.wav" download="nina_int8_vo03.wav">Unduh WAV</a>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="ab-row">
+            <div>
+              <div class="ab-clip-meta">
+                <span class="ab-clip-id">KLIP VO_05</span>
+                <span>Narasi Penutup Produk</span>
+              </div>
+              <h3 class="ab-clip-title">Konsistensi Bahasa Desain</h3>
+              <blockquote class="ab-transcript">
+                "Satu bahasa desain yang konsisten dari halaman masuk hingga manajemen akses. Lebih ringan, rapi, dan siap dikembangkan."
+              </blockquote>
+            </div>
+
+            <div class="ab-players">
+              <div class="ab-player-box">
+                <div class="ab-player-head">
+                  <span class="ab-variant">Nina FP32</span>
+                  <span class="ab-metric-tag">60.57 MB / UTMOS 3.14</span>
+                </div>
+                <audio class="ab-audio" controls preload="metadata" src="samples/nina_fp32_vo05.wav">
+                  Browser Anda tidak mendukung pemutar audio HTML5.
+                </audio>
+                <div class="ab-player-foot">
+                  <span>8.37 dtk / 22.05 kHz</span>
+                  <a class="ab-download-link" href="samples/nina_fp32_vo05.wav" download="nina_fp32_vo05.wav">Unduh WAV</a>
+                </div>
+              </div>
+
+              <div class="ab-player-box">
+                <div class="ab-player-head">
+                  <span class="ab-variant">Nina INT8</span>
+                  <span class="ab-metric-tag">18.43 MB / UTMOS 2.94</span>
+                </div>
+                <audio class="ab-audio" controls preload="metadata" src="samples/nina_int8_vo05.wav">
+                  Browser Anda tidak mendukung pemutar audio HTML5.
+                </audio>
+                <div class="ab-player-foot">
+                  <span>8.32 dtk / 22.05 kHz</span>
+                  <a class="ab-download-link" href="samples/nina_int8_vo05.wav" download="nina_int8_vo05.wav">Unduh WAV</a>
+                </div>
+              </div>
+            </div>
+          </article>
         </div>
       </div>
-    </main>
+    </section>
 
-    <footer>
-      <p>
-        Ditenagai oleh <strong>ArboTTS v2.1 Paradee-8M</strong> (9.0 MB INT8 ONNX, 24 kHz) &bull;
-        Repositori: <a href="https://github.com/ARBO-TEAM/arboTTS" target="_blank" rel="noopener">ARBO-TEAM/arboTTS</a> &bull;
-        Demo Source: <a href="https://github.com/ARBO-TEAM/arbotts-demo" target="_blank" rel="noopener">ARBO-TEAM/arbotts-demo</a>
-      </p>
-      <p style="margin-top: 4px; font-size: 0.76rem; opacity: 0.7;">
-        Semua proses sintesis suara dan adaptasi profil kloning berjalan 100% lokal di browser pengguna Anda via WebAssembly. Teks dan audio Anda tidak pernah dikirim ke server.
-      </p>
-    </footer>
-  </div>
+    <!-- LIVE IN-BROWSER WASM STUDIO -->
+    <section id="studio" class="section section-alt">
+      <div class="shell">
+        <div class="section-header">
+          <div>
+            <p class="section-kicker">02 / STUDIO LANGSUNG DI BROWSER</p>
+            <h2 class="section-title">Sintesis WebAssembly Paradee-8M</h2>
+          </div>
+          <p class="section-desc">
+            Coba sintesis bilingual Bahasa Indonesia dan Inggris pada 24 kHz menggunakan bobot ONNX INT8 8.62 MB yang disimpan di cache IndexedDB browser Anda. Teks dan rekaman referensi tidak dikirim ke server.
+          </p>
+        </div>
+
+        <div class="studio-console">
+          <div id="status-card" class="status-box" role="status" aria-live="polite">
+            <div id="status-text" class="status-text">Memeriksa status sistem...</div>
+            <div class="progress-track">
+              <div id="progress-bar" class="progress-bar"></div>
+            </div>
+          </div>
+
+          <div class="tabs-nav" role="tablist" aria-label="Mode Studio WebAssembly">
+            <button id="tab-nav-studio" class="tab-btn active" type="button" role="tab" aria-controls="tab-studio" aria-selected="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+              </svg>
+              <span>Studio Persona (5 Suara)</span>
+            </button>
+            <button id="tab-nav-clone" class="tab-btn" type="button" role="tab" aria-controls="tab-clone" aria-selected="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M2 12h3l2-6 4 12 3-8 2 2h6"></path>
+              </svg>
+              <span>Voice Cloning (Unggah Referensi)</span>
+            </button>
+          </div>
+
+          <!-- TAB 1: STUDIO PERSONA -->
+          <div id="tab-studio">
+            <div class="presets-group" aria-label="Contoh kalimat siap pakai">
+              <div class="presets-row">
+                <span class="preset-label">ID</span>
+                <button type="button" class="preset-btn" data-lang="id" data-text="Halo, selamat datang di ArboTTS Studio. Model suara ini berukuran hanya sembilan megabita dan berjalan sepenuhnya di browser Anda.">Sapaan ArboTTS</button>
+                <button type="button" class="preset-btn" data-lang="id" data-text="Pemerintah Indonesia terus mendorong akselerasi transformasi digital di seluruh pelosok negeri.">Berita Digital</button>
+                <button type="button" class="preset-btn" data-lang="id" data-text="Ibu membeli sate ayam dan tempe bacem lezat di tepi jalan sore hari.">Pepet &amp; Taling</button>
+                <button type="button" class="preset-btn" data-lang="id" data-text="Total belanja Anda hari ini adalah seratus dua puluh lima ribu lima ratus rupiah. Terima kasih.">Transaksi Angka</button>
+              </div>
+              <div class="presets-row">
+                <span class="preset-label">EN</span>
+                <button type="button" class="preset-btn" data-lang="en" data-text="Good morning, and welcome to ArboTTS. The entire neural model runs locally in your browser with high quality 24 kHz audio.">English Welcome</button>
+                <button type="button" class="preset-btn" data-lang="en" data-text="Artificial intelligence and machine learning are transforming modern communication technologies.">AI &amp; Tech</button>
+                <button type="button" class="preset-btn" data-lang="en" data-text="Breaking news: global tech markets showed positive momentum today following the latest report.">Broadcast News</button>
+                <button type="button" class="preset-btn" data-lang="en" data-text="The old oak tree stood quietly at the edge of the forest, watching generations pass by.">Calm Narration</button>
+              </div>
+            </div>
+
+            <label class="field-label" for="text-input">Teks kalimat yang ingin disuarakan</label>
+            <textarea id="text-input" placeholder="Ketik kalimat Bahasa Indonesia atau Inggris di sini...">Halo, selamat datang di ArboTTS Studio. Model suara ini berukuran hanya sembilan megabita dan berjalan sepenuhnya di browser Anda.</textarea>
+
+            <div class="speakers-section">
+              <div class="speakers-category">Pilihan persona suara studio (24 kHz)</div>
+              <div class="speakers-grid">
+                <button type="button" class="speaker-card active" data-speaker="arbo">
+                  <span class="speaker-header">Arbo</span>
+                  <span class="speaker-persona">Penyiar berita formal, wibawa dan tegas</span>
+                </button>
+                <button type="button" class="speaker-card" data-speaker="bimo">
+                  <span class="speaker-header">Bimo</span>
+                  <span class="speaker-persona">Baritone berat dan berbobot, dokumenter</span>
+                </button>
+                <button type="button" class="speaker-card" data-speaker="dimas">
+                  <span class="speaker-header">Dimas</span>
+                  <span class="speaker-persona">Pria muda kasual dan energik, asisten</span>
+                </button>
+                <button type="button" class="speaker-card" data-speaker="danu">
+                  <span class="speaker-header">Danu</span>
+                  <span class="speaker-persona">Narator santun dan tenang, audiobook</span>
+                </button>
+                <button type="button" class="speaker-card" data-speaker="bayu">
+                  <span class="speaker-header">Bayu</span>
+                  <span class="speaker-persona">Penyiar radio dinamis dan komersial</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="controls-grid">
+              <div class="control-card">
+                <span class="field-label">Bahasa pengucapan</span>
+                <div class="lang-row">
+                  <button type="button" class="lang-btn active" id="btn-lang-id" data-lang="id">Bahasa Indonesia</button>
+                  <button type="button" class="lang-btn" id="btn-lang-en" data-lang="en">English</button>
+                </div>
+              </div>
+
+              <div class="control-card">
+                <div class="control-head">
+                  <label class="field-label" for="speed-range">Kecepatan bicara</label>
+                  <span id="speed-val" class="slider-val">0.85x</span>
+                </div>
+                <div class="slider-row">
+                  <input type="range" id="speed-range" min="0.5" max="1.5" step="0.05" value="0.85">
+                </div>
+              </div>
+            </div>
+
+            <button id="btn-synthesize" class="action-btn" type="button" disabled>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5v14l11-7z"></path>
+              </svg>
+              <span>Sintesis Suara (Generate Speech)</span>
+            </button>
+          </div>
+
+          <!-- TAB 2: VOICE CLONING -->
+          <div id="tab-clone" style="display: none;">
+            <div class="clone-notice">
+              <strong>Privasi penuh di sisi klien:</strong> berkas rekaman audio Anda dianalisis langsung melalui Web Audio API di browser tanpa pernah diunggah ke server.
+            </div>
+
+            <label class="field-label" for="clone-file-input">1. Unggah audio referensi suara Anda (5 sampai 15 detik)</label>
+            <div id="clone-dropzone" class="clone-dropzone" role="button" tabindex="0" aria-label="Unggah berkas audio referensi WAV, MP3, M4A, atau OGG">
+              <div class="dropzone-icon" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+              </div>
+              <div id="clone-filename" class="dropzone-title">
+                Klik atau tarik berkas audio ke sini (WAV, MP3, M4A, OGG)
+              </div>
+              <div class="dropzone-sub">
+                Gunakan rekaman suara bicara yang jernih tanpa musik latar
+              </div>
+              <input type="file" id="clone-file-input" accept="audio/*" style="display: none;">
+            </div>
+
+            <div id="clone-analysis" class="analysis-card">
+              <div class="analysis-head">
+                <span class="field-label">Profil akustik suara terdeteksi</span>
+                <audio id="clone-ref-player" class="analysis-ref-audio" controls></audio>
+              </div>
+              <div class="analysis-grid">
+                <div class="analysis-item">
+                  <span>Durasi Audio</span>
+                  <strong id="ref-duration">-</strong>
+                </div>
+                <div class="analysis-item">
+                  <span>Sample Rate</span>
+                  <strong id="ref-sr">-</strong>
+                </div>
+                <div class="analysis-item">
+                  <span>Estimasi F0 (Pitch)</span>
+                  <strong id="ref-f0">-</strong>
+                </div>
+                <div class="analysis-item">
+                  <span>Base Speaker</span>
+                  <strong id="ref-speaker">-</strong>
+                </div>
+                <div class="analysis-item">
+                  <span>Penyesuaian Timbre</span>
+                  <strong id="ref-semitones">-</strong>
+                </div>
+              </div>
+            </div>
+
+            <label class="field-label" for="clone-target-input">2. Kalimat baru yang ingin diucapkan suara kloning</label>
+            <textarea id="clone-target-input" placeholder="Ketik kalimat yang ingin disuarakan...">Halo! Ini adalah contoh suara saya sendiri hasil uji coba kloning kecerdasan buatan ArboTTS yang berjalan langsung di browser.</textarea>
+
+            <div class="controls-grid">
+              <div class="control-card">
+                <span class="field-label">Bahasa kloning</span>
+                <div class="lang-row">
+                  <button type="button" class="lang-btn active" id="btn-clone-lang-id" data-lang="id">Bahasa Indonesia</button>
+                  <button type="button" class="lang-btn" id="btn-clone-lang-en" data-lang="en">English</button>
+                </div>
+              </div>
+
+              <div class="control-card">
+                <div class="control-head">
+                  <label class="field-label" for="clone-speed-range">Kecepatan bicara</label>
+                  <span id="clone-speed-val" class="slider-val">0.85x</span>
+                </div>
+                <div class="slider-row">
+                  <input type="range" id="clone-speed-range" min="0.5" max="1.5" step="0.05" value="0.85">
+                </div>
+              </div>
+            </div>
+
+            <button id="btn-clone-synthesize" class="action-btn" type="button" disabled>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"></path>
+                <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"></path>
+              </svg>
+              <span>Mulai Kloning &amp; Sintesis Suara</span>
+            </button>
+          </div>
+
+          <!-- AUDIO OUTPUT & METRICS -->
+          <div id="output-section" class="output-card hidden" aria-live="polite">
+            <span class="field-label">Hasil audio sintesis</span>
+            <audio id="audio-player" controls></audio>
+            <div class="output-actions">
+              <a id="btn-download" class="btn-download" href="#" download="arbotts_audio.wav">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Unduh Berkas WAV</span>
+              </a>
+            </div>
+
+            <div class="metrics-grid">
+              <div class="metric-card">
+                <div class="metric-label">Mode / Persona</div>
+                <div id="stat-persona" class="metric-value">-</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Latensi Sintesis</div>
+                <div id="stat-latency" class="metric-value">-</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Durasi Audio</div>
+                <div id="stat-duration" class="metric-value">-</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Real-Time Factor</div>
+                <div id="stat-rtf" class="metric-value">-</div>
+              </div>
+            </div>
+
+            <div>
+              <span class="field-label">Representasi fonem (IPA)</span>
+              <div id="stat-phonemes" class="phoneme-card">-</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TIER & BENCHMARK TABLE + PYTHON QUICKSTART -->
+    <section id="arsitektur" class="section">
+      <div class="shell">
+        <div class="section-header">
+          <div>
+            <p class="section-kicker">03 / ARSITEKTUR &amp; BENCHMARK</p>
+            <h2 class="section-title">Perbandingan Tier Model ArboTTS</h2>
+          </div>
+          <p class="section-desc">
+            Setiap tier dirancang untuk batas memori dan target perangkat yang berbeda, mulai dari mikrokontroler ESP32-S3 tanpa PSRAM hingga produksi voiceover Bahasa Indonesia 22.05 kHz.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="tier-table">
+            <thead>
+              <tr>
+                <th scope="col">Tier Model</th>
+                <th scope="col">Ukuran</th>
+                <th scope="col">Sample Rate</th>
+                <th scope="col">Arsitektur &amp; Catatan Terukur</th>
+                <th scope="col">Target Perangkat</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <span class="tier-name">MCU Bilingual (v2.5)</span>
+                  <span class="tier-file">mcu_bilingual_arbo_kokoro_745k_q8.bin</span>
+                </td>
+                <td class="mono-cell">1.55 MB</td>
+                <td class="mono-cell">22.05 kHz</td>
+                <td>Distilled Kokoro + Piperlite iSTFT C99 INT8, 1.56M parameter, 0 KB PSRAM (~184 KB SRAM)</td>
+                <td>ESP32-S3, IoT, perangkat edge tertanam</td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="tier-name">Nano Paradee (v2.4)</span>
+                  <span class="tier-file">arbo_paradee_8m.onnx</span>
+                </td>
+                <td class="mono-cell">8.62 MB</td>
+                <td class="mono-cell">24.00 kHz</td>
+                <td>Distilled Albert + iSTFTNet INT8, 8.08M parameter, ~0.04x RTF CPU, aktif di Studio WASM</td>
+                <td>Browser WebAssembly, aplikasi desktop ringan</td>
+              </tr>
+              <tr class="tier-highlight">
+                <td>
+                  <span class="tier-name">Nina INT8 (v2.6)</span>
+                  <span class="tier-file">id_ID-nina-medium-int8.onnx</span>
+                </td>
+                <td class="mono-cell">18.43 MB</td>
+                <td class="mono-cell">22.05 kHz</td>
+                <td>VITS Bahasa Indonesia kuantisasi INT8, UTMOS 2.94 pada evaluasi voiceover, hemat 70% ruang</td>
+                <td>Server CPU, edge workstation, narasi produk</td>
+              </tr>
+              <tr class="tier-highlight">
+                <td>
+                  <span class="tier-name">Nina FP32 (v2.6)</span>
+                  <span class="tier-file">id_ID-nina-medium.onnx</span>
+                </td>
+                <td class="mono-cell">60.57 MB</td>
+                <td class="mono-cell">22.05 kHz</td>
+                <td>VITS Bahasa Indonesia presisi penuh FP32, UTMOS 3.4751 validasi / 3.14 evaluasi voiceover</td>
+                <td>Produksi studio, voiceover komersial, CPU</td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="tier-name">Standard v1</span>
+                  <span class="tier-file">arbotts_v1.onnx</span>
+                </td>
+                <td class="mono-cell">60.57 MB</td>
+                <td class="mono-cell">22.05 kHz</td>
+                <td>VITS bilingual 23.66M parameter, ~100 sampai 140 ms CPU (0.025x RTF), 7 persona suara</td>
+                <td>Desktop, server produksi, REST API</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="rilis" class="release-grid">
+          <div class="code-panel">
+            <div class="code-bar">
+              <span class="code-title">Python Quickstart / ArboTTS v2.6 (Nina FP32 &amp; INT8)</span>
+              <button id="btn-copy-code" class="copy-btn" type="button">Salin kode</button>
+            </div>
+            <pre><code id="quickstart-code">from arbotts import ArboTTS
+
+# Nina 22.05 kHz FP32 (60.57 MB, UTMOS 3.14 pada eval VO)
+tts_nina = ArboTTS(tier="nina")
+tts_nina.speak(
+    text="Transformasi antarmuka HRMS Compass menjadi lebih bersih dan terarah.",
+    output_file="nina_fp32.wav",
+)
+
+# Nina 22.05 kHz INT8 (18.43 MB, UTMOS 2.94, hemat memori CPU)
+tts_nina_int8 = ArboTTS(tier="nina-int8")
+tts_nina_int8.speak(
+    text="Satu bahasa desain yang konsisten dari halaman masuk hingga manajemen akses.",
+    output_file="nina_int8.wav",
+)</code></pre>
+          </div>
+
+          <aside class="release-panel">
+            <h3>Rilis v2.6.0</h3>
+            <p>
+              Unduh bobot ONNX resmi beserta konfigurasi fonem langsung dari halaman rilis GitHub ARBO-TEAM/arboTTS.
+            </p>
+            <ul class="release-list">
+              <li>
+                <code>id_ID-nina-medium.onnx</code>
+                <span class="release-size">60.57 MB</span>
+              </li>
+              <li>
+                <code>id_ID-nina-medium-int8.onnx</code>
+                <span class="release-size">18.43 MB</span>
+              </li>
+              <li>
+                <code>arbo_paradee_8m.onnx</code>
+                <span class="release-size">8.62 MB</span>
+              </li>
+            </ul>
+            <a class="btn-primary" href="https://github.com/ARBO-TEAM/arboTTS/releases/tag/v2.6.0" target="_blank" rel="noopener noreferrer" style="width: 100%;">Buka Halaman Rilis v2.6.0</a>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div class="footer-meta">
+        <p><strong>ArboTTS v2.6</strong> oleh ARBO-TEAM. Lisensi MIT.</p>
+        <p>Seluruh sintesis di Studio WASM dan analisis kloning suara berjalan lokal di browser Anda melalui ONNX Runtime Web.</p>
+      </div>
+      <nav class="footer-links" aria-label="Tautan proyek">
+        <a href="https://github.com/ARBO-TEAM/arboTTS" target="_blank" rel="noopener noreferrer">ARBO-TEAM/arboTTS</a>
+        <a href="https://github.com/ARBO-TEAM/arboTTS/releases/tag/v2.6.0" target="_blank" rel="noopener noreferrer">Rilis v2.6.0</a>
+        <a href="https://github.com/ARBO-TEAM/arbotts-demo" target="_blank" rel="noopener noreferrer">Source Demo</a>
+      </nav>
+    </div>
+  </footer>
 
   <script type="module" src="app.js"></script>
 </body>
