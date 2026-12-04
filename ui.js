@@ -95,13 +95,59 @@
   }
 
   const showcasePlayers = document.querySelectorAll(".ab-audio");
+  function stopShowcaseAudio(exceptPlayer) {
+    showcasePlayers.forEach((other) => {
+      if (other !== exceptPlayer && !other.paused) {
+        other.pause();
+      }
+    });
+  }
+
   showcasePlayers.forEach((player) => {
     player.addEventListener("play", () => {
-      showcasePlayers.forEach((other) => {
-        if (other !== player && !other.paused) {
-          other.pause();
-        }
-      });
+      stopShowcaseAudio(player);
+    });
+  });
+
+  const voiceTabs = Array.from(document.querySelectorAll(".voice-tab[role='tab']"));
+  function activateVoiceTab(targetTab, focusTab) {
+    stopShowcaseAudio(null);
+    voiceTabs.forEach((tab) => {
+      const isSelected = tab === targetTab;
+      tab.classList.toggle("active", isSelected);
+      tab.setAttribute("aria-selected", String(isSelected));
+      tab.setAttribute("tabindex", isSelected ? "0" : "-1");
+      const panelId = tab.getAttribute("aria-controls");
+      const panel = panelId ? document.getElementById(panelId) : null;
+      if (panel) {
+        panel.hidden = !isSelected;
+      }
+    });
+    if (focusTab) {
+      targetTab.focus();
+    }
+  }
+
+  voiceTabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => {
+      activateVoiceTab(tab, false);
+    });
+
+    tab.addEventListener("keydown", (e) => {
+      let nextIndex = null;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        nextIndex = (index + 1) % voiceTabs.length;
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        nextIndex = (index - 1 + voiceTabs.length) % voiceTabs.length;
+      } else if (e.key === "Home") {
+        nextIndex = 0;
+      } else if (e.key === "End") {
+        nextIndex = voiceTabs.length - 1;
+      }
+      if (nextIndex !== null) {
+        e.preventDefault();
+        activateVoiceTab(voiceTabs[nextIndex], true);
+      }
     });
   });
 })();

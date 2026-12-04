@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ArboTTS v2.6 | Sintesis Suara Bahasa Indonesia 22.05 kHz &amp; Studio WebAssembly</title>
-  <meta name="description" content="ArboTTS v2.6 menghadirkan model VITS Bahasa Indonesia Nina 22.05 kHz (FP32 60.57 MB dan INT8 18.43 MB) serta studio sintesis suara bilingual WebAssembly 8.62 MB langsung di browser.">
+  <title>ArboTTS v2.7 | Sintesis Suara Bahasa Indonesia 22.05 kHz (Nina &amp; Omar) &amp; Studio WebAssembly</title>
+  <meta name="description" content="ArboTTS v2.7 menghadirkan dua model VITS Bahasa Indonesia 22.05 kHz, Nina (wanita) dan Omar (pria) dalam bobot FP32 60.57 MB dan INT8 18.43 MB, serta studio sintesis suara bilingual WebAssembly 8.62 MB langsung di browser.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%239E331A'/%3E%3Cpath d='M7 16h3m3-6v12m4-9v6m4-11v16m4-8h2' stroke='%23F7F4EE' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,12 +39,12 @@
           </svg>
         </span>
         <span class="wordmark-title">ArboTTS</span>
-        <span class="wordmark-version">v2.6</span>
+        <span class="wordmark-version">v2.7</span>
       </a>
 
       <nav class="site-nav" aria-label="Navigasi utama">
         <a class="nav-link" href="#studio">Studio WASM</a>
-        <a class="nav-link" href="#nina">Nina 22 kHz</a>
+        <a class="nav-link" href="#nina">Suara 22 kHz</a>
         <a class="nav-link" href="#arsitektur">Arsitektur</a>
         <a class="nav-link" href="#rilis">Rilis</a>
       </nav>
@@ -89,9 +89,9 @@
     <div id="mobile-drawer" class="mobile-drawer" role="region" aria-label="Menu navigasi seluler">
       <nav class="mobile-nav-list" aria-label="Navigasi seluler">
         <a class="nav-link" href="#studio">Studio WASM</a>
-        <a class="nav-link" href="#nina">Nina 22 kHz</a>
+        <a class="nav-link" href="#nina">Suara 22 kHz</a>
         <a class="nav-link" href="#arsitektur">Arsitektur</a>
-        <a class="nav-link" href="#rilis">Rilis v2.6.0</a>
+        <a class="nav-link" href="#rilis">Rilis v2.7.0</a>
       </nav>
     </div>
   </header>
@@ -105,31 +105,31 @@
             Sintesis suara Bahasa Indonesia <em>22.05 kHz</em> di CPU dan browser.
           </h1>
           <p class="hero-lead">
-            ArboTTS v2.6 memperkenalkan model VITS Nina 22.05 kHz dalam bobot FP32 (60.57 MB) dan INT8 terkuantisasi (18.43 MB) untuk narasi produk berbahasa Indonesia, berdampingan dengan mesin Paradee-8M (8.62 MB) yang berjalan langsung di browser melalui WebAssembly tanpa server.
+            ArboTTS v2.7 menghadirkan dua suara VITS Bahasa Indonesia 22.05 kHz, Nina (wanita) dan Omar (pria), masing-masing dalam bobot FP32 (60.57 MB) dan INT8 terkuantisasi (18.43 MB) untuk narasi produk, berdampingan dengan mesin Paradee-8M (8.62 MB) yang berjalan langsung di browser melalui WebAssembly tanpa server.
           </p>
           <div class="hero-actions">
             <a class="btn-primary" href="#studio">Buka Studio WASM</a>
-            <a class="btn-secondary" href="https://github.com/ARBO-TEAM/arboTTS/releases/tag/v2.6.0" target="_blank" rel="noopener noreferrer">Unduh Rilis v2.6.0</a>
+            <a class="btn-secondary" href="https://github.com/ARBO-TEAM/arboTTS/releases/tag/v2.7.0" target="_blank" rel="noopener noreferrer">Unduh Rilis v2.7.0</a>
           </div>
         </div>
 
-        <aside class="metrics-ledger" aria-label="Ringkasan metrik terukur ArboTTS v2.6">
-          <p class="ledger-heading">METRIK TERUKUR / RILIS v2.6.0</p>
+        <aside class="metrics-ledger" aria-label="Ringkasan metrik terukur ArboTTS v2.7">
+          <p class="ledger-heading">METRIK TERUKUR / RILIS v2.7.0</p>
           <dl class="ledger-list">
             <div class="ledger-item">
-              <dt>UTMOS Validasi Nina</dt>
-              <dd>3.4751</dd>
-              <span class="ledger-sub">FP32 3.14 / INT8 2.94 (eval VO)</span>
+              <dt>UTMOS Eval 22 kHz</dt>
+              <dd>3.14 / 3.08</dd>
+              <span class="ledger-sub">Nina FP32 3.14, Omar FP32 3.08</span>
             </div>
             <div class="ledger-item">
-              <dt>Sample Rate Nina</dt>
-              <dd>22.05 kHz</dd>
-              <span class="ledger-sub">16-bit PCM mono VITS</span>
+              <dt>Dual-Voice 22.05 kHz</dt>
+              <dd>Nina &amp; Omar</dd>
+              <span class="ledger-sub">Wanita &amp; Pria, 16-bit PCM mono</span>
             </div>
             <div class="ledger-item">
-              <dt>Bobot Nina INT8</dt>
+              <dt>Bobot INT8 / FP32</dt>
               <dd>18.43 MB</dd>
-              <span class="ledger-sub">FP32 penuh: 60.57 MB</span>
+              <span class="ledger-sub">FP32 penuh: 60.57 MB per suara</span>
             </div>
             <div class="ledger-item">
               <dt>Eksekusi Runtime</dt>
@@ -141,166 +141,330 @@
       </div>
     </section>
 
-    <!-- NINA 22.05 KHZ A/B SHOWCASE -->
+    <!-- DUAL-VOICE 22.05 KHZ A/B SHOWCASE -->
     <section id="nina" class="section">
       <div class="shell">
         <div class="section-header">
           <div>
             <p class="section-kicker">01 / AUDIO SHOWCASE A/B</p>
-            <h2 class="section-title">Nina 22.05 kHz: FP32 vs INT8</h2>
+            <h2 class="section-title">Dual-Voice 22.05 kHz: Nina &amp; Omar</h2>
           </div>
           <p class="section-desc">
-            Bandingkan keluaran mentah model VITS Bahasa Indonesia Nina pada tiga naskah voiceover produk nyata. Bobot INT8 memangkas ukuran berkas sebesar 70% dari 60.57 MB menjadi 18.43 MB untuk produksi CPU hemat memori.
+            Bandingkan keluaran mentah model VITS Bahasa Indonesia Nina (wanita) dan Omar (pria) pada tiga naskah voiceover produk nyata. Bobot INT8 memangkas ukuran berkas sebesar 70% dari 60.57 MB menjadi 18.43 MB untuk produksi CPU hemat memori.
           </p>
         </div>
 
-        <div class="ab-spec-bar">
-          <div class="ab-spec-group">
-            <div class="ab-spec-item">
-              <span class="ab-spec-label">MODEL FP32</span>
-              <span class="ab-spec-val">60.57 MB / UTMOS 3.14</span>
-            </div>
-            <div class="ab-spec-item">
-              <span class="ab-spec-label">MODEL INT8</span>
-              <span class="ab-spec-val">18.43 MB / UTMOS 2.94</span>
-            </div>
-            <div class="ab-spec-item">
-              <span class="ab-spec-label">FORMAT AUDIO</span>
-              <span class="ab-spec-val">WAV 22,050 Hz PCM16</span>
-            </div>
-          </div>
-          <a class="btn-secondary" href="https://github.com/ARBO-TEAM/arboTTS/releases/tag/v2.6.0" target="_blank" rel="noopener noreferrer">Unduh Bobot ONNX v2.6.0</a>
+        <div class="voice-tabs" role="tablist" aria-label="Pilih suara 22.05 kHz">
+          <button id="voice-tab-nina" class="voice-tab active" type="button" role="tab" aria-controls="voice-panel-nina" aria-selected="true" tabindex="0">
+            <span class="voice-tab-name">Nina (Wanita)</span>
+            <span class="voice-tab-meta">v2.6.0 / FP32 3.14 / INT8 2.94</span>
+          </button>
+          <button id="voice-tab-omar" class="voice-tab" type="button" role="tab" aria-controls="voice-panel-omar" aria-selected="false" tabindex="-1">
+            <span class="voice-tab-name">Omar (Pria)</span>
+            <span class="voice-tab-meta">v2.7.0 / FP32 3.08 / INT8 2.79</span>
+          </button>
         </div>
 
-        <div class="ab-list">
-          <article class="ab-row">
-            <div>
-              <div class="ab-clip-meta">
-                <span class="ab-clip-id">SAMPEL 01</span>
-                <span>Sapaan dan Pengenalan</span>
+        <div id="voice-panel-nina" class="voice-panel" role="tabpanel" aria-labelledby="voice-tab-nina">
+          <div class="ab-spec-bar">
+            <div class="ab-spec-group">
+              <div class="ab-spec-item">
+                <span class="ab-spec-label">NINA FP32</span>
+                <span class="ab-spec-val">60.57 MB / UTMOS 3.14</span>
               </div>
-              <h3 class="ab-clip-title">Pengenalan ArboTTS Nina 22.05 kHz</h3>
-              <blockquote class="ab-transcript">
-                "Selamat pagi Indonesia. ArboTTS kini hadir dengan suara Nina dua puluh dua kilohertz yang jernih, ringan, dan berjalan penuh di CPU."
-              </blockquote>
-            </div>
-
-            <div class="ab-players">
-              <div class="ab-player-box">
-                <div class="ab-player-head">
-                  <span class="ab-variant">Nina FP32</span>
-                  <span class="ab-metric-tag">60.57 MB / UTMOS 2.80</span>
-                </div>
-                <audio class="ab-audio" controls preload="metadata" src="samples/nina_fp32_sample01.wav">
-                  Browser Anda tidak mendukung pemutar audio HTML5.
-                </audio>
-                <div class="ab-player-foot">
-                  <span>8.71 dtk / 22.05 kHz</span>
-                  <a class="ab-download-link" href="samples/nina_fp32_sample01.wav" download="nina_fp32_sample01.wav">Unduh WAV</a>
-                </div>
+              <div class="ab-spec-item">
+                <span class="ab-spec-label">NINA INT8</span>
+                <span class="ab-spec-val">18.43 MB / UTMOS 2.94</span>
               </div>
-
-              <div class="ab-player-box">
-                <div class="ab-player-head">
-                  <span class="ab-variant">Nina INT8</span>
-                  <span class="ab-metric-tag">18.43 MB / UTMOS 3.00</span>
-                </div>
-                <audio class="ab-audio" controls preload="metadata" src="samples/nina_int8_sample01.wav">
-                  Browser Anda tidak mendukung pemutar audio HTML5.
-                </audio>
-                <div class="ab-player-foot">
-                  <span>9.10 dtk / 22.05 kHz</span>
-                  <a class="ab-download-link" href="samples/nina_int8_sample01.wav" download="nina_int8_sample01.wav">Unduh WAV</a>
-                </div>
+              <div class="ab-spec-item">
+                <span class="ab-spec-label">FORMAT AUDIO</span>
+                <span class="ab-spec-val">WAV 22,050 Hz PCM16</span>
               </div>
             </div>
-          </article>
+            <a class="btn-secondary" href="https://github.com/ARBO-TEAM/arboTTS/releases/tag/v2.6.0" target="_blank" rel="noopener noreferrer">Unduh Bobot Nina v2.6.0</a>
+          </div>
 
-          <article class="ab-row">
-            <div>
-              <div class="ab-clip-meta">
-                <span class="ab-clip-id">SAMPEL 02</span>
-                <span>Berita dan Informasi Publik</span>
+          <div class="ab-list">
+            <article class="ab-row">
+              <div>
+                <div class="ab-clip-meta">
+                  <span class="ab-clip-id">SAMPEL 01</span>
+                  <span>Sapaan dan Pengenalan</span>
+                </div>
+                <h3 class="ab-clip-title">Pengenalan ArboTTS Nina 22.05 kHz</h3>
+                <blockquote class="ab-transcript">
+                  "Selamat pagi Indonesia. ArboTTS kini hadir dengan suara Nina dua puluh dua kilohertz yang jernih, ringan, dan berjalan penuh di CPU."
+                </blockquote>
               </div>
-              <h3 class="ab-clip-title">Layanan Digital dan Infrastruktur</h3>
-              <blockquote class="ab-transcript">
-                "Pemerintah daerah menyiapkan layanan digital dan infrastruktur komunikasi yang cepat, aman, serta mudah diakses oleh seluruh masyarakat."
-              </blockquote>
+
+              <div class="ab-players">
+                <div class="ab-player-box">
+                  <div class="ab-player-head">
+                    <span class="ab-variant">Nina FP32</span>
+                    <span class="ab-metric-tag">60.57 MB / UTMOS 2.80</span>
+                  </div>
+                  <audio class="ab-audio" controls preload="metadata" src="samples/nina_fp32_sample01.wav">
+                    Browser Anda tidak mendukung pemutar audio HTML5.
+                  </audio>
+                  <div class="ab-player-foot">
+                    <span>8.71 dtk / 22.05 kHz</span>
+                    <a class="ab-download-link" href="samples/nina_fp32_sample01.wav" download="nina_fp32_sample01.wav">Unduh WAV</a>
+                  </div>
+                </div>
+
+                <div class="ab-player-box">
+                  <div class="ab-player-head">
+                    <span class="ab-variant">Nina INT8</span>
+                    <span class="ab-metric-tag">18.43 MB / UTMOS 3.00</span>
+                  </div>
+                  <audio class="ab-audio" controls preload="metadata" src="samples/nina_int8_sample01.wav">
+                    Browser Anda tidak mendukung pemutar audio HTML5.
+                  </audio>
+                  <div class="ab-player-foot">
+                    <span>9.10 dtk / 22.05 kHz</span>
+                    <a class="ab-download-link" href="samples/nina_int8_sample01.wav" download="nina_int8_sample01.wav">Unduh WAV</a>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="ab-row">
+              <div>
+                <div class="ab-clip-meta">
+                  <span class="ab-clip-id">SAMPEL 02</span>
+                  <span>Berita dan Informasi Publik</span>
+                </div>
+                <h3 class="ab-clip-title">Layanan Digital dan Infrastruktur</h3>
+                <blockquote class="ab-transcript">
+                  "Pemerintah daerah menyiapkan layanan digital dan infrastruktur komunikasi yang cepat, aman, serta mudah diakses oleh seluruh masyarakat."
+                </blockquote>
+              </div>
+
+              <div class="ab-players">
+                <div class="ab-player-box">
+                  <div class="ab-player-head">
+                    <span class="ab-variant">Nina FP32</span>
+                    <span class="ab-metric-tag">60.57 MB / UTMOS 3.11</span>
+                  </div>
+                  <audio class="ab-audio" controls preload="metadata" src="samples/nina_fp32_sample02.wav">
+                    Browser Anda tidak mendukung pemutar audio HTML5.
+                  </audio>
+                  <div class="ab-player-foot">
+                    <span>9.02 dtk / 22.05 kHz</span>
+                    <a class="ab-download-link" href="samples/nina_fp32_sample02.wav" download="nina_fp32_sample02.wav">Unduh WAV</a>
+                  </div>
+                </div>
+
+                <div class="ab-player-box">
+                  <div class="ab-player-head">
+                    <span class="ab-variant">Nina INT8</span>
+                    <span class="ab-metric-tag">18.43 MB / UTMOS 2.77</span>
+                  </div>
+                  <audio class="ab-audio" controls preload="metadata" src="samples/nina_int8_sample02.wav">
+                    Browser Anda tidak mendukung pemutar audio HTML5.
+                  </audio>
+                  <div class="ab-player-foot">
+                    <span>8.85 dtk / 22.05 kHz</span>
+                    <a class="ab-download-link" href="samples/nina_int8_sample02.wav" download="nina_int8_sample02.wav">Unduh WAV</a>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="ab-row">
+              <div>
+                <div class="ab-clip-meta">
+                  <span class="ab-clip-id">SAMPEL 03</span>
+                  <span>Narasi Ringkas</span>
+                </div>
+                <h3 class="ab-clip-title">Konsistensi Sistem Suara</h3>
+                <blockquote class="ab-transcript">
+                  "Satu sistem suara yang konsisten dari perangkat ringan hingga layanan server. Lebih jernih, hemat memori, dan siap dikembangkan kapan saja."
+                </blockquote>
+              </div>
+
+              <div class="ab-players">
+                <div class="ab-player-box">
+                  <div class="ab-player-head">
+                    <span class="ab-variant">Nina FP32</span>
+                    <span class="ab-metric-tag">60.57 MB / UTMOS 3.44</span>
+                  </div>
+                  <audio class="ab-audio" controls preload="metadata" src="samples/nina_fp32_sample03.wav">
+                    Browser Anda tidak mendukung pemutar audio HTML5.
+                  </audio>
+                  <div class="ab-player-foot">
+                    <span>8.28 dtk / 22.05 kHz</span>
+                    <a class="ab-download-link" href="samples/nina_fp32_sample03.wav" download="nina_fp32_sample03.wav">Unduh WAV</a>
+                  </div>
+                </div>
+
+                <div class="ab-player-box">
+                  <div class="ab-player-head">
+                    <span class="ab-variant">Nina INT8</span>
+                    <span class="ab-metric-tag">18.43 MB / UTMOS 3.15</span>
+                  </div>
+                  <audio class="ab-audio" controls preload="metadata" src="samples/nina_int8_sample03.wav">
+                    Browser Anda tidak mendukung pemutar audio HTML5.
+                  </audio>
+                  <div class="ab-player-foot">
+                    <span>8.41 dtk / 22.05 kHz</span>
+                    <a class="ab-download-link" href="samples/nina_int8_sample03.wav" download="nina_int8_sample03.wav">Unduh WAV</a>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div id="voice-panel-omar" class="voice-panel" role="tabpanel" aria-labelledby="voice-tab-omar" hidden>
+          <div class="ab-spec-bar">
+            <div class="ab-spec-group">
+              <div class="ab-spec-item">
+                <span class="ab-spec-label">OMAR FP32</span>
+                <span class="ab-spec-val">60.57 MB / UTMOS 3.08</span>
+              </div>
+              <div class="ab-spec-item">
+                <span class="ab-spec-label">OMAR INT8</span>
+                <span class="ab-spec-val">18.43 MB / UTMOS 2.79</span>
+              </div>
+              <div class="ab-spec-item">
+                <span class="ab-spec-label">FORMAT AUDIO</span>
+                <span class="ab-spec-val">WAV 22,050 Hz PCM16</span>
+              </div>
             </div>
+            <a class="btn-secondary" href="https://github.com/ARBO-TEAM/arboTTS/releases/tag/v2.7.0" target="_blank" rel="noopener noreferrer">Unduh Bobot Omar v2.7.0</a>
+          </div>
 
-            <div class="ab-players">
-              <div class="ab-player-box">
-                <div class="ab-player-head">
-                  <span class="ab-variant">Nina FP32</span>
-                  <span class="ab-metric-tag">60.57 MB / UTMOS 3.11</span>
+          <div class="ab-list">
+            <article class="ab-row">
+              <div>
+                <div class="ab-clip-meta">
+                  <span class="ab-clip-id">SAMPEL 01</span>
+                  <span>Sapaan dan Pengenalan</span>
                 </div>
-                <audio class="ab-audio" controls preload="metadata" src="samples/nina_fp32_sample02.wav">
-                  Browser Anda tidak mendukung pemutar audio HTML5.
-                </audio>
-                <div class="ab-player-foot">
-                  <span>9.02 dtk / 22.05 kHz</span>
-                  <a class="ab-download-link" href="samples/nina_fp32_sample02.wav" download="nina_fp32_sample02.wav">Unduh WAV</a>
-                </div>
+                <h3 class="ab-clip-title">Pengenalan ArboTTS Omar 22.05 kHz</h3>
+                <blockquote class="ab-transcript">
+                  "Selamat pagi Indonesia. ArboTTS kini hadir dengan suara Omar dua puluh dua kilohertz yang tegas, jernih, dan berjalan penuh di CPU."
+                </blockquote>
               </div>
 
-              <div class="ab-player-box">
-                <div class="ab-player-head">
-                  <span class="ab-variant">Nina INT8</span>
-                  <span class="ab-metric-tag">18.43 MB / UTMOS 2.77</span>
+              <div class="ab-players">
+                <div class="ab-player-box">
+                  <div class="ab-player-head">
+                    <span class="ab-variant">Omar FP32</span>
+                    <span class="ab-metric-tag">60.57 MB / UTMOS 2.93</span>
+                  </div>
+                  <audio class="ab-audio" controls preload="metadata" src="samples/omar_fp32_sample01.wav">
+                    Browser Anda tidak mendukung pemutar audio HTML5.
+                  </audio>
+                  <div class="ab-player-foot">
+                    <span>9.64 dtk / 22.05 kHz</span>
+                    <a class="ab-download-link" href="samples/omar_fp32_sample01.wav" download="omar_fp32_sample01.wav">Unduh WAV</a>
+                  </div>
                 </div>
-                <audio class="ab-audio" controls preload="metadata" src="samples/nina_int8_sample02.wav">
-                  Browser Anda tidak mendukung pemutar audio HTML5.
-                </audio>
-                <div class="ab-player-foot">
-                  <span>8.85 dtk / 22.05 kHz</span>
-                  <a class="ab-download-link" href="samples/nina_int8_sample02.wav" download="nina_int8_sample02.wav">Unduh WAV</a>
-                </div>
-              </div>
-            </div>
-          </article>
 
-          <article class="ab-row">
-            <div>
-              <div class="ab-clip-meta">
-                <span class="ab-clip-id">SAMPEL 03</span>
-                <span>Narasi Ringkas</span>
+                <div class="ab-player-box">
+                  <div class="ab-player-head">
+                    <span class="ab-variant">Omar INT8</span>
+                    <span class="ab-metric-tag">18.43 MB / UTMOS 2.61</span>
+                  </div>
+                  <audio class="ab-audio" controls preload="metadata" src="samples/omar_int8_sample01.wav">
+                    Browser Anda tidak mendukung pemutar audio HTML5.
+                  </audio>
+                  <div class="ab-player-foot">
+                    <span>9.57 dtk / 22.05 kHz</span>
+                    <a class="ab-download-link" href="samples/omar_int8_sample01.wav" download="omar_int8_sample01.wav">Unduh WAV</a>
+                  </div>
+                </div>
               </div>
-              <h3 class="ab-clip-title">Konsistensi Sistem Suara</h3>
-              <blockquote class="ab-transcript">
-                "Satu sistem suara yang konsisten dari perangkat ringan hingga layanan server. Lebih jernih, hemat memori, dan siap dikembangkan kapan saja."
-              </blockquote>
-            </div>
+            </article>
 
-            <div class="ab-players">
-              <div class="ab-player-box">
-                <div class="ab-player-head">
-                  <span class="ab-variant">Nina FP32</span>
-                  <span class="ab-metric-tag">60.57 MB / UTMOS 3.44</span>
+            <article class="ab-row">
+              <div>
+                <div class="ab-clip-meta">
+                  <span class="ab-clip-id">SAMPEL 02</span>
+                  <span>Berita dan Informasi Publik</span>
                 </div>
-                <audio class="ab-audio" controls preload="metadata" src="samples/nina_fp32_sample03.wav">
-                  Browser Anda tidak mendukung pemutar audio HTML5.
-                </audio>
-                <div class="ab-player-foot">
-                  <span>8.28 dtk / 22.05 kHz</span>
-                  <a class="ab-download-link" href="samples/nina_fp32_sample03.wav" download="nina_fp32_sample03.wav">Unduh WAV</a>
-                </div>
+                <h3 class="ab-clip-title">Layanan Digital dan Infrastruktur</h3>
+                <blockquote class="ab-transcript">
+                  "Pemerintah daerah menyiapkan layanan digital dan infrastruktur komunikasi yang cepat, aman, serta mudah diakses oleh seluruh masyarakat."
+                </blockquote>
               </div>
 
-              <div class="ab-player-box">
-                <div class="ab-player-head">
-                  <span class="ab-variant">Nina INT8</span>
-                  <span class="ab-metric-tag">18.43 MB / UTMOS 3.15</span>
+              <div class="ab-players">
+                <div class="ab-player-box">
+                  <div class="ab-player-head">
+                    <span class="ab-variant">Omar FP32</span>
+                    <span class="ab-metric-tag">60.57 MB / UTMOS 2.88</span>
+                  </div>
+                  <audio class="ab-audio" controls preload="metadata" src="samples/omar_fp32_sample02.wav">
+                    Browser Anda tidak mendukung pemutar audio HTML5.
+                  </audio>
+                  <div class="ab-player-foot">
+                    <span>9.37 dtk / 22.05 kHz</span>
+                    <a class="ab-download-link" href="samples/omar_fp32_sample02.wav" download="omar_fp32_sample02.wav">Unduh WAV</a>
+                  </div>
                 </div>
-                <audio class="ab-audio" controls preload="metadata" src="samples/nina_int8_sample03.wav">
-                  Browser Anda tidak mendukung pemutar audio HTML5.
-                </audio>
-                <div class="ab-player-foot">
-                  <span>8.41 dtk / 22.05 kHz</span>
-                  <a class="ab-download-link" href="samples/nina_int8_sample03.wav" download="nina_int8_sample03.wav">Unduh WAV</a>
+
+                <div class="ab-player-box">
+                  <div class="ab-player-head">
+                    <span class="ab-variant">Omar INT8</span>
+                    <span class="ab-metric-tag">18.43 MB / UTMOS 2.63</span>
+                  </div>
+                  <audio class="ab-audio" controls preload="metadata" src="samples/omar_int8_sample02.wav">
+                    Browser Anda tidak mendukung pemutar audio HTML5.
+                  </audio>
+                  <div class="ab-player-foot">
+                    <span>8.88 dtk / 22.05 kHz</span>
+                    <a class="ab-download-link" href="samples/omar_int8_sample02.wav" download="omar_int8_sample02.wav">Unduh WAV</a>
+                  </div>
                 </div>
               </div>
-            </div>
-          </article>
+            </article>
+
+            <article class="ab-row">
+              <div>
+                <div class="ab-clip-meta">
+                  <span class="ab-clip-id">SAMPEL 03</span>
+                  <span>Narasi Ringkas</span>
+                </div>
+                <h3 class="ab-clip-title">Konsistensi Sistem Suara</h3>
+                <blockquote class="ab-transcript">
+                  "Satu sistem suara yang konsisten dari perangkat ringan hingga layanan server. Lebih jernih, hemat memori, dan siap dikembangkan kapan saja."
+                </blockquote>
+              </div>
+
+              <div class="ab-players">
+                <div class="ab-player-box">
+                  <div class="ab-player-head">
+                    <span class="ab-variant">Omar FP32</span>
+                    <span class="ab-metric-tag">60.57 MB / UTMOS 3.43</span>
+                  </div>
+                  <audio class="ab-audio" controls preload="metadata" src="samples/omar_fp32_sample03.wav">
+                    Browser Anda tidak mendukung pemutar audio HTML5.
+                  </audio>
+                  <div class="ab-player-foot">
+                    <span>8.72 dtk / 22.05 kHz</span>
+                    <a class="ab-download-link" href="samples/omar_fp32_sample03.wav" download="omar_fp32_sample03.wav">Unduh WAV</a>
+                  </div>
+                </div>
+
+                <div class="ab-player-box">
+                  <div class="ab-player-head">
+                    <span class="ab-variant">Omar INT8</span>
+                    <span class="ab-metric-tag">18.43 MB / UTMOS 3.12</span>
+                  </div>
+                  <audio class="ab-audio" controls preload="metadata" src="samples/omar_int8_sample03.wav">
+                    Browser Anda tidak mendukung pemutar audio HTML5.
+                  </audio>
+                  <div class="ab-player-foot">
+                    <span>8.92 dtk / 22.05 kHz</span>
+                    <a class="ab-download-link" href="samples/omar_int8_sample03.wav" download="omar_int8_sample03.wav">Unduh WAV</a>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
         </div>
       </div>
     </section>
@@ -595,12 +759,32 @@
               </tr>
               <tr class="tier-highlight">
                 <td>
+                  <span class="tier-name">Omar INT8 (v2.7)</span>
+                  <span class="tier-file">id_ID-omar-medium-int8.onnx</span>
+                </td>
+                <td class="mono-cell">18.43 MB</td>
+                <td class="mono-cell">22.05 kHz</td>
+                <td>VITS Bahasa Indonesia pria kuantisasi INT8, UTMOS 2.79 pada evaluasi voiceover, hemat 70% ruang</td>
+                <td>Server CPU, edge workstation, narasi pria</td>
+              </tr>
+              <tr class="tier-highlight">
+                <td>
+                  <span class="tier-name">Omar FP32 (v2.7)</span>
+                  <span class="tier-file">id_ID-omar-medium.onnx</span>
+                </td>
+                <td class="mono-cell">60.57 MB</td>
+                <td class="mono-cell">22.05 kHz</td>
+                <td>VITS Bahasa Indonesia pria presisi penuh FP32, UTMOS 3.08 pada evaluasi voiceover</td>
+                <td>Produksi studio, voiceover komersial pria, CPU</td>
+              </tr>
+              <tr class="tier-highlight">
+                <td>
                   <span class="tier-name">Nina INT8 (v2.6)</span>
                   <span class="tier-file">id_ID-nina-medium-int8.onnx</span>
                 </td>
                 <td class="mono-cell">18.43 MB</td>
                 <td class="mono-cell">22.05 kHz</td>
-                <td>VITS Bahasa Indonesia kuantisasi INT8, UTMOS 2.94 pada evaluasi voiceover, hemat 70% ruang</td>
+                <td>VITS Bahasa Indonesia wanita kuantisasi INT8, UTMOS 2.94 pada evaluasi voiceover, hemat 70% ruang</td>
                 <td>Server CPU, edge workstation, narasi produk</td>
               </tr>
               <tr class="tier-highlight">
@@ -610,7 +794,7 @@
                 </td>
                 <td class="mono-cell">60.57 MB</td>
                 <td class="mono-cell">22.05 kHz</td>
-                <td>VITS Bahasa Indonesia presisi penuh FP32, UTMOS 3.4751 validasi / 3.14 evaluasi voiceover</td>
+                <td>VITS Bahasa Indonesia wanita presisi penuh FP32, UTMOS 3.4751 validasi / 3.14 evaluasi voiceover</td>
                 <td>Produksi studio, voiceover komersial, CPU</td>
               </tr>
               <tr>
@@ -630,32 +814,48 @@
         <div id="rilis" class="release-grid">
           <div class="code-panel">
             <div class="code-bar">
-              <span class="code-title">Python Quickstart / ArboTTS v2.6 (Nina FP32 &amp; INT8)</span>
+              <span class="code-title">Python Quickstart / ArboTTS v2.7 (Nina &amp; Omar FP32 / INT8)</span>
               <button id="btn-copy-code" class="copy-btn" type="button">Salin kode</button>
             </div>
             <pre><code id="quickstart-code">from arbotts import ArboTTS
 
-# Nina 22.05 kHz FP32 (60.57 MB, UTMOS 3.14 pada eval VO)
-tts_nina = ArboTTS(tier="nina")
-tts_nina.speak(
-    text="Selamat pagi Indonesia. ArboTTS kini hadir dengan suara Nina dua puluh dua kilohertz yang jernih dan ringan.",
-    output_file="nina_fp32.wav",
+# Omar 22.05 kHz Pria FP32 (60.57 MB, UTMOS 3.08 pada eval VO)
+tts_omar = ArboTTS(tier="omar")
+tts_omar.speak(
+    text="Selamat pagi Indonesia. ArboTTS kini hadir dengan suara Omar dua puluh dua kilohertz yang tegas dan jernih.",
+    output_file="omar_fp32.wav",
 )
 
-# Nina 22.05 kHz INT8 (18.43 MB, UTMOS 2.94, hemat memori CPU)
+# Omar 22.05 kHz Pria INT8 (18.43 MB, UTMOS 2.79, hemat memori CPU)
+tts_omar_int8 = ArboTTS(tier="omar-int8")
+tts_omar_int8.speak(
+    text="Satu sistem suara yang konsisten dari perangkat ringan hingga layanan server.",
+    output_file="omar_int8.wav",
+)
+
+# Nina 22.05 kHz Wanita FP32 (60.57 MB) &amp; INT8 (18.43 MB)
+tts_nina = ArboTTS(tier="nina")
 tts_nina_int8 = ArboTTS(tier="nina-int8")
-tts_nina_int8.speak(
-    text="Satu bahasa desain yang konsisten dari halaman masuk hingga manajemen akses.",
-    output_file="nina_int8.wav",
+tts_nina.speak(
+    text="ArboTTS kini hadir dengan suara Nina dua puluh dua kilohertz yang jernih dan ringan.",
+    output_file="nina_fp32.wav",
 )</code></pre>
           </div>
 
           <aside class="release-panel">
-            <h3>Rilis v2.6.0</h3>
+            <h3>Rilis v2.7.0 &amp; v2.6.0</h3>
             <p>
-              Unduh bobot ONNX resmi beserta konfigurasi fonem langsung dari halaman rilis GitHub ARBO-TEAM/arboTTS.
+              Unduh bobot ONNX resmi Omar (v2.7.0) dan Nina (v2.6.0) beserta konfigurasi fonem dari GitHub ARBO-TEAM/arboTTS.
             </p>
             <ul class="release-list">
+              <li>
+                <code>id_ID-omar-medium.onnx</code>
+                <span class="release-size">60.57 MB</span>
+              </li>
+              <li>
+                <code>id_ID-omar-medium-int8.onnx</code>
+                <span class="release-size">18.43 MB</span>
+              </li>
               <li>
                 <code>id_ID-nina-medium.onnx</code>
                 <span class="release-size">60.57 MB</span>
@@ -669,7 +869,10 @@ tts_nina_int8.speak(
                 <span class="release-size">8.62 MB</span>
               </li>
             </ul>
-            <a class="btn-primary" href="https://github.com/ARBO-TEAM/arboTTS/releases/tag/v2.6.0" target="_blank" rel="noopener noreferrer" style="width: 100%;">Buka Halaman Rilis v2.6.0</a>
+            <div class="release-actions">
+              <a class="btn-primary" href="https://github.com/ARBO-TEAM/arboTTS/releases/tag/v2.7.0" target="_blank" rel="noopener noreferrer" style="width: 100%;">Rilis Omar v2.7.0</a>
+              <a class="btn-secondary" href="https://github.com/ARBO-TEAM/arboTTS/releases/tag/v2.6.0" target="_blank" rel="noopener noreferrer" style="width: 100%;">Rilis Nina v2.6.0</a>
+            </div>
           </aside>
         </div>
       </div>
@@ -679,11 +882,12 @@ tts_nina_int8.speak(
   <footer class="site-footer">
     <div class="shell footer-inner">
       <div class="footer-meta">
-        <p><strong>ArboTTS v2.6</strong> oleh ARBO-TEAM. Lisensi MIT.</p>
+        <p><strong>ArboTTS v2.7</strong> oleh ARBO-TEAM. Lisensi MIT.</p>
         <p>Seluruh sintesis di Studio WASM dan analisis kloning suara berjalan lokal di browser Anda melalui ONNX Runtime Web.</p>
       </div>
       <nav class="footer-links" aria-label="Tautan proyek">
         <a href="https://github.com/ARBO-TEAM/arboTTS" target="_blank" rel="noopener noreferrer">ARBO-TEAM/arboTTS</a>
+        <a href="https://github.com/ARBO-TEAM/arboTTS/releases/tag/v2.7.0" target="_blank" rel="noopener noreferrer">Rilis v2.7.0</a>
         <a href="https://github.com/ARBO-TEAM/arboTTS/releases/tag/v2.6.0" target="_blank" rel="noopener noreferrer">Rilis v2.6.0</a>
         <a href="https://github.com/ARBO-TEAM/arbotts-demo" target="_blank" rel="noopener noreferrer">Source Demo</a>
       </nav>

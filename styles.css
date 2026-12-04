@@ -1,4 +1,4 @@
-/* ArboTTS v2.6 Editorial Acoustic Studio Stylesheet */
+/* ArboTTS v2.7 Editorial Acoustic Studio Stylesheet */
 
 :root {
   color-scheme: light;
@@ -464,7 +464,65 @@ button:disabled,
   max-width: 54ch;
 }
 
-/* Nina 22.05 kHz A/B Listening Deck */
+/* Dual-Voice 22.05 kHz A/B Listening Deck */
+.voice-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 6px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  margin-bottom: 20px;
+}
+
+.voice-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 52px;
+  padding: 10px 16px;
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  text-align: left;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.voice-tab:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.voice-tab.active {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.voice-tab-name {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: inherit;
+}
+
+.voice-tab.active .voice-tab-name {
+  color: var(--accent);
+}
+
+.voice-tab-meta {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.voice-panel[hidden] {
+  display: none;
+}
+
 .ab-spec-bar {
   display: flex;
   flex-wrap: wrap;
@@ -1317,6 +1375,12 @@ input[type="range"] {
   white-space: nowrap;
 }
 
+.release-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 /* Minimal Editorial Footer */
 .site-footer {
   padding: 36px 0 48px;
@@ -1407,6 +1471,7 @@ input[type="range"] {
   .ab-players,
   .controls-grid,
   .tabs-nav,
+  .voice-tabs,
   .ledger-list {
     grid-template-columns: 1fr;
   }
