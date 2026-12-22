@@ -1,129 +1,63 @@
-# 🎙️ ArboTTS Studio Web Demo (`arbotts-demo`)
+# ArboTTS Web Demo (`arbotts-demo`)
 
-> **100% Client-Side Bilingual (Indonesian & English) Text-to-Speech & Voice Cloning** powered by the ultra-lightweight **Paradee-8M** model — **~9 MB INT8 ONNX** (reduced from 63.5 MB, an **85% download reduction!**) running at **24 kHz** high-fidelity studio quality with **< 50 ms latency** on modern CPUs via WebAssembly (WASM SIMD) & ONNX Runtime Web. Zero server computation cost, zero API keys, and complete privacy: 100% in-browser execution with IndexedDB caching — user audio and text never leave the device, and the demo even works fully offline after the first load.
+Static web showcase and browser studio for [ArboTTS](https://github.com/ARBO-TEAM/arboTTS), hosted at [arbo-team.github.io/arbotts-demo](https://arbo-team.github.io/arbotts-demo/).
 
-[![GitHub Pages](https://img.shields.io/badge/Demo-Live%20on%20GitHub%20Pages-38bdf8?style=flat&logo=github)](https://arbo-team.github.io/arbotts-demo/)
-[![Architecture](https://img.shields.io/badge/Engine-WebAssembly%20SIMD-10b981?style=flat)]()
-[![Model Size](https://img.shields.io/badge/Model-9%20MB%20INT8%20Paradee--8M-blue?style=flat)]()
-[![Sample Rate](https://img.shields.io/badge/Audio-24%20kHz%20Studio-critical?style=flat)]()
-[![Bilingual](https://img.shields.io/badge/Languages-ID%20%7C%20EN-orange?style=flat)]()
-[![Voice Cloning](https://img.shields.io/badge/Feature-In--Browser%20Voice%20Cloning-purple?style=flat)]()
-[![Server Cost](https://img.shields.io/badge/Server%20Cost-%240%20(Static%20Host)-success?style=flat)]()
+The site has two parts:
 
----
+1. **ArboTTS v3.0 and v3.1 A/B showcase.** Side-by-side 22.05 kHz WAV comparisons of the commercial Apache-2.0 FP32 voices (Nina v3.0 and Omar v3.1, 60.57 MB each) against legacy v2 models (Nina v2.6 and Omar v2.7, CC BY-NC-SA 4.0).
+2. **Paradee-8M WebAssembly Studio.** Client-side bilingual Indonesian and English synthesis and local voice cloning running `models/arbo_paradee_8m.onnx` (8.62 MB INT8 ONNX at 24 kHz) in the browser via `onnxruntime-web` SIMD with IndexedDB caching. No server or API key is required, and user audio never leaves the device.
 
-## 📋 Key Specifications
+## ArboTTS v3.0 and v3.1 benchmark summary
 
-| Spec | Value |
-| --- | --- |
-| **Model** | Paradee-8M (`models/arbo_paradee_8m.onnx`) |
-| **Size** | ~9 MB INT8 ONNX (reduced from 63.5 MB — an **85% download reduction!**) |
-| **Output** | 24,000 Hz high-fidelity 32-bit float audio |
-| **Latency** | < 50 ms on modern CPUs via WebAssembly SIMD |
-| **Bilingual G2P** | Native Indonesian rule-based pepet/taling + English lexicon & fallback G2P |
-| **Offline & Private** | 100% in-browser execution with IndexedDB caching — nothing ever leaves the device |
+Results on [ARBO-TTS-Bench-ID](https://github.com/ARBO-TEAM/arbo-tts-bench-id) (`120/120` utterances). Both v3 voices ship standard FP32 (`60.57 MB`) ONNX weights under Apache-2.0.
 
----
+| Model | File | Size | License | UTMOS | WER Best | CER Best | DSP Pass | Anomaly | RTF |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Nina v3.0 FP32 | `arbotts_v3_nina_fp32.onnx` | 60.57 MB | Apache-2.0 | 3.652 | 16.36% | 3.81% | 100% | 0% | 0.034 |
+| Omar v3.1 FP32 | `arbotts_v3_omar_fp32.onnx` | 60.57 MB | Apache-2.0 | 3.241 | 20.53% | 5.15% | 100% | 0% | 0.033 |
+| Legacy Nina v2.6 FP32 | `id_ID-nina-medium.onnx` | 60.57 MB | CC BY-NC-SA 4.0 | 3.373 | 18.52% | 4.68% | - | - | - |
+| Legacy Omar v2.7 FP32 | `id_ID-omar-medium.onnx` | 60.57 MB | CC BY-NC-SA 4.0 | 3.019 | 24.44% | 6.40% | - | - | - |
 
-## ⚡ Overview
+### A/B audio samples
 
-`arbotts-demo` brings the full functionality of **[ArboTTS Studio](https://github.com/ARBO-TEAM/arboTTS)** directly into any modern web browser without requiring a backend server, Python runtime, or GPU instance:
+The `samples/` directory holds 12 raw 22.05 kHz WAV clips across three test prompts (commercial greeting, ID-EN technical code-switching, and Rupiah/percentage/WIB normalization):
 
-1. **🇮🇩 & 🇬🇧 Bilingual Synthesis (Language Switcher)**:
-   - **Indonesian (`id`)**: Native rule-based grapheme-to-phoneme engine with syllabification, penultimate stress, and KBBI lexical exception handling (pepet `/ə/` vs taling `/e/`).
-   - **English (`en`)**: Client-side lexicon with 1,066 common vocabulary IPA transcriptions (`en_dict.js`) and rule-based letter-to-sound fallback.
-2. **🎭 7 Studio Voice Personas**:
-   - **⭐ Primary Male (Recommended)**:
-     - 🎙️ **Arbo**: Formal broadcast announcer with deep resonance and authoritative cadence.
-     - 📢 **Bimo**: Deep baritone voice with rich chest resonance for corporate VO & documentaries.
-     - ⚡ **Dimas**: Casual and energetic young male tone for smart assistants and modern videos.
-     - ☕ **Danu**: Polite, gentle, and calm cadence for storytelling and audiobooks.
-   - **👩 Additional Female**:
-     - 👩 **Arba**: Professional news presenter with crisp and polite mid-range clarity.
-     - 🤖 **Sita**: Bright, cheerful, and interactive virtual assistant cadence.
-     - 📖 **Maya**: Soft and velvety narrator for bedtime stories and relaxing meditation.
-3. **🎙️ In-Browser Voice Cloning**:
-   - Users can drag-and-drop or select a 5–15 second audio sample (`.wav`, `.mp3`, `.m4a`, `.ogg`).
-   - The browser analyzes the acoustic signature (F0 pitch estimation and spectral centroid) in local memory via Web Audio API.
-   - Synthesizes arbitrary target sentences with the matched base neural speaker and applies client-side acoustic timbre adaptation.
-   - **100% Private**: Audio never touches any external server or network.
-4. **WebAssembly SIMD Execution**:
-   - Executes `arbo_paradee_8m.onnx` (**~9 MB INT8**, reduced from 63.5 MB — an 85% download reduction!) via `onnxruntime-web` directly on the client machine with **< 50 ms latency** on modern CPUs.
-5. **IndexedDB Smart Caching & Offline Privacy**:
-   - Downloads the ~9 MB Paradee-8M neural model once and persists it in the browser's IndexedDB (`ArboTTS_Cache_v2`). Subsequent page reloads initialize in **under 100ms** with zero network transfer.
-   - **Offline & Private**: 100% in-browser execution with IndexedDB caching — synthesis, voice cloning, and model inference never touch a server.
+- Nina v3.0 vs v2.6: `samples/nina_v3_sample01.wav` through `samples/nina_v3_sample03.wav` paired with `samples/nina_v2_sample01.wav` through `samples/nina_v2_sample03.wav`.
+- Omar v3.1 vs v2.7: `samples/omar_v3_sample01.wav` through `samples/omar_v3_sample03.wav` paired with `samples/omar_v2_sample01.wav` through `samples/omar_v2_sample03.wav`.
 
----
+## Paradee-8M WebAssembly Studio
 
-## 🧩 Architecture
+The interactive `#studio` section runs locally in the browser:
 
-```
-[ User Input Text (ID / EN) ]
-        │
-        ▼
-[ Bilingual G2P Frontend (g2p.js & en_dict.js) ]
-  ├── Indonesian Syllabification & Pepet/Taling Disambiguation
-  ├── English IPA Lexicon & Grapheme Fallback Rules
-  └── Number Spelling & Normalization
-        │  (IPA String -> NFD Decomposition)
-        ▼
-[ Piper Token Framing: BOS, PAD, (id, PAD)..., EOS ]
-        │
-        ▼
-[ onnxruntime-web (WebAssembly SIMD Engine) ]
-  ├── arbo_paradee_8m.onnx (~9 MB INT8) loaded from IndexedDB
-  ├── Paradee-8M Neural Vocoder Evaluation (INT8)
-  └── 24,000 Hz 32-bit Float Audio Output
-        │
-        ▼
-[ Client-Side DSP Morpher & Voice Cloning (dsp.js) ]
-  ├── SOLA (Synchronized Overlap-Add) Pitch Shift
-  ├── Web Audio Biquad Filter (Presence Boost / Warmth Lowpass)
-  └── Peak Normalization (0.95 Amplitude)
-        │
-        ▼
-[ wav.js (16-bit PCM WAV Encoder) ]
-        │
-        ▼
-[ HTML5 Audio Player, Real-Time Metrics & WAV Download ]
-```
+- **Model.** `models/arbo_paradee_8m.onnx` (8.62 MB INT8 ONNX, 24 kHz 32-bit float output) cached in IndexedDB (`ArboTTS_Cache_v3`).
+- **Bilingual G2P.** Client-side Indonesian syllabification and pepet/taling rules (`g2p.js`) plus English IPA lexicon and fallback (`en_dict.js`).
+- **Studio personas.** Five preset DSP voices (Arbo, Bimo, Dimas, Danu, and Bayu) processed in `dsp.js` and encoded to 16-bit PCM WAV in `wav.js`.
+- **Local voice cloning.** Analyzes an uploaded 5 to 15 second reference recording with Web Audio API in browser memory without uploading files.
 
----
+## Run locally
 
-## 🚀 Running Locally
-
-No build tools or server dependencies required. Serve the folder using any static HTTP server:
+Serve the directory with any static HTTP server:
 
 ```bash
-# Using Python
+# Python
 python -m http.server 8080
 
-# Using Node.js (npx)
+# Node.js
 npx serve .
 
-# Using Bun
+# Bun
 bun x serve .
 ```
 
-Open `http://localhost:8080` in Chrome, Edge, Firefox, or Safari.
+Open `http://localhost:8080` in a modern browser.
 
----
+## Deploy to GitHub Pages
 
-## 🌐 Deployment to GitHub Pages
+`.github/workflows/deploy.yml` publishes the static site on push to `main`. In repository **Settings > Pages**, set the source to **GitHub Actions**.
 
-The repository contains an automated GitHub Actions deployment workflow (`.github/workflows/deploy.yml`):
+## Links
 
-```bash
-git remote add origin https://github.com/ARBO-TEAM/arbotts-demo.git
-git push -u origin main
-```
-
-Ensure GitHub Pages is set to **GitHub Actions** in repository **Settings** > **Pages**.
-
----
-
-## 🔗 Parent Project & Credits
-
-- Main ArboTTS Repository: **[ARBO-TEAM/arboTTS](https://github.com/ARBO-TEAM/arboTTS)**
-- Core Engine: Paradee-8M — ~9 MB INT8-quantized neural vocoder at 24 kHz, built on the Piper VITS architecture
-- Developed by **ARBO-TEAM** (@wafik)
+- Main repository: [ARBO-TEAM/arboTTS](https://github.com/ARBO-TEAM/arboTTS)
+- Releases: [Omar v3.1.0](https://github.com/ARBO-TEAM/arboTTS/releases/tag/v3.1.0) and [Nina v3.0.0](https://github.com/ARBO-TEAM/arboTTS/releases/tag/v3.0.0)
+- Hugging Face models: [arbo-team/arbotts-omar-v3](https://huggingface.co/arbo-team/arbotts-omar-v3), [arbo-team/arbotts-nina-v3](https://huggingface.co/arbo-team/arbotts-nina-v3), and [arbo-team](https://huggingface.co/arbo-team)
+- Benchmark suite: [ARBO-TEAM/arbo-tts-bench-id](https://github.com/ARBO-TEAM/arbo-tts-bench-id)
