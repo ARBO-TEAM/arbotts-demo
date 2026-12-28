@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ArboTTS v3.1 | Sintesis Suara Bilingual Apache-2.0 22.05 kHz (Nina v3.0 &amp; Omar v3.1) &amp; Studio WebAssembly</title>
-  <meta name="description" content="ArboTTS v3.1 menghadirkan dua model VITS bilingual ID-EN 22.05 kHz berlisensi komersial Apache-2.0, Nina v3.0 (wanita) dan Omar v3.1 (pria) dalam bobot FP32 standar 60.57 MB, serta studio sintesis suara bilingual WebAssembly Paradee-8M 8.62 MB langsung di browser.">
+  <meta name="description" content="ArboTTS v3.1 menghadirkan dua model VITS bilingual ID-EN 22.05 kHz berlisensi komersial Apache-2.0, Nina v3.0 (wanita) dan Omar v3.1 (pria) dalam bobot FP32 standar 60.57 MB, serta studio sintesis suara bilingual WebAssembly Arbo Nano (Sam, 24 kHz, 2.42 MB br11, Bebas GPL) langsung di browser.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%239E331A'/%3E%3Cpath d='M7 16h3m3-6v12m4-9v6m4-11v16m4-8h2' stroke='%23F7F4EE' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,7 +20,6 @@
     })();
   </script>
   <link rel="stylesheet" href="styles.css">
-  <script defer src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.all.min.js"></script>
   <script defer src="ui.js"></script>
 </head>
 <body>
@@ -105,7 +104,7 @@
             Sintesis suara bilingual <em>22.05 kHz</em> Apache-2.0 di CPU dan browser.
           </h1>
           <p class="hero-lead">
-            ArboTTS v3.1 menghadirkan dua model VITS bilingual Indonesia-Inggris 22.05 kHz berlisensi komersial Apache-2.0, Nina v3.0 (wanita) dan Omar v3.1 (pria), dalam bobot FP32 standar 60.57 MB yang diuji pada ARBO-TTS-Bench-ID (120/120), berdampingan dengan Paradee-8M (8.62 MB) yang berjalan langsung di browser melalui WebAssembly tanpa server.
+            ArboTTS v3.1 menghadirkan dua model VITS bilingual Indonesia-Inggris 22.05 kHz berlisensi komersial Apache-2.0, Nina v3.0 (wanita) dan Omar v3.1 (pria), dalam bobot FP32 standar 60.57 MB yang diuji pada ARBO-TTS-Bench-ID (120/120), berdampingan dengan Arbo Nano (Sam, 24 kHz, 2.42 MB br11, Bebas GPL) yang berjalan langsung di browser melalui arbo_wasm dan arbo-g2p tanpa server.
           </p>
           <div class="hero-actions">
             <a class="btn-primary" href="https://github.com/ARBO-TEAM/arboTTS/releases/tag/v3.1.0" target="_blank" rel="noopener noreferrer">Rilis v3.1.0</a>
@@ -475,10 +474,10 @@
         <div class="section-header">
           <div>
             <p class="section-kicker">02 / STUDIO LANGSUNG DI BROWSER</p>
-            <h2 class="section-title">Sintesis WebAssembly Paradee-8M</h2>
+            <h2 class="section-title">Sintesis WebAssembly Arbo Nano (Sam, 24 kHz, 2.42 MB br11, Bebas GPL)</h2>
           </div>
           <p class="section-desc">
-            Coba sintesis bilingual Bahasa Indonesia dan Inggris pada 24 kHz menggunakan bobot ONNX INT8 8.62 MB yang disimpan di cache IndexedDB browser Anda. Teks dan rekaman referensi tidak dikirim ke server.
+            Coba sintesis bilingual Bahasa Indonesia dan Inggris native 24 kHz mono menggunakan <code>arbo_wasm</code> (52.0 kB br11 relaxed-simd), <code>arbo-g2p</code> JS (19.0 kB br11, tanpa <code>espeak-ng</code>), dan bobot <code>sam.pdn</code> (2.42 MB br11) — total 2.49 MB br11 disimpan di cache IndexedDB. Teks dan rekaman referensi tidak dikirim ke server.
           </p>
         </div>
 
@@ -513,7 +512,7 @@
             <div class="presets-group" aria-label="Contoh kalimat siap pakai">
               <div class="presets-row">
                 <span class="preset-label">ID</span>
-                <button type="button" class="preset-btn" data-lang="id" data-text="Halo, selamat datang di ArboTTS Studio. Model suara ini berukuran hanya sembilan megabita dan berjalan sepenuhnya di browser Anda.">Sapaan ArboTTS</button>
+                <button type="button" class="preset-btn" data-lang="id" data-text="Halo, selamat datang di ArboTTS Studio. Model Arbo Nano ini hanya dua koma empat megabita dan berjalan sepenuhnya di browser Anda.">Sapaan ArboTTS</button>
                 <button type="button" class="preset-btn" data-lang="id" data-text="Pemerintah Indonesia terus mendorong akselerasi transformasi digital di seluruh pelosok negeri.">Berita Digital</button>
                 <button type="button" class="preset-btn" data-lang="id" data-text="Ibu membeli sate ayam dan tempe bacem lezat di tepi jalan sore hari.">Pepet &amp; Taling</button>
                 <button type="button" class="preset-btn" data-lang="id" data-text="Total belanja Anda hari ini adalah seratus dua puluh lima ribu lima ratus rupiah. Terima kasih.">Transaksi Angka</button>
@@ -528,7 +527,7 @@
             </div>
 
             <label class="field-label" for="text-input">Teks kalimat yang ingin disuarakan</label>
-            <textarea id="text-input" placeholder="Ketik kalimat Bahasa Indonesia atau Inggris di sini...">Halo, selamat datang di ArboTTS Studio. Model suara ini berukuran hanya sembilan megabita dan berjalan sepenuhnya di browser Anda.</textarea>
+            <textarea id="text-input" placeholder="Ketik kalimat Bahasa Indonesia atau Inggris di sini...">Halo, selamat datang di ArboTTS Studio. Model Arbo Nano ini hanya dua koma empat megabita dan berjalan sepenuhnya di browser Anda.</textarea>
 
             <div class="speakers-section">
               <div class="speakers-category">Pilihan persona suara studio (24 kHz)</div>
@@ -721,7 +720,7 @@
             <h2 class="section-title">Perbandingan Tier Model ArboTTS</h2>
           </div>
           <p class="section-desc">
-            Setiap tier dirancang untuk target lisensi, memori, dan perangkat yang berbeda, mulai dari model komersial Apache-2.0 pada ARBO-TTS-Bench-ID (120/120) hingga Studio WASM Paradee-8M dan mikrokontroler ESP32-S3.
+            Setiap tier dirancang untuk target lisensi, memori, dan perangkat yang berbeda, mulai dari model komersial Apache-2.0 pada ARBO-TTS-Bench-ID (120/120) hingga keluarga Arbo Nano 24 kHz bebas GPL dan mikrokontroler ESP32-S3.
           </p>
         </div>
 
@@ -759,13 +758,33 @@
               </tr>
               <tr>
                 <td>
-                  <span class="tier-name">Nano Paradee (v2.4)</span>
-                  <span class="tier-file">arbo_paradee_8m.onnx</span>
+                  <span class="tier-name">Arbo Nano Plus (Sam, Stage 2A MP-INT8)</span>
+                  <span class="tier-file">paradee_sam_2a_mp_int8.pdn</span>
                 </td>
-                <td class="mono-cell">8.62 MB</td>
+                <td class="mono-cell">7.35 MB br11</td>
                 <td class="mono-cell">24.00 kHz</td>
-                <td>Distilled Albert + iSTFTNet INT8, 8.08M parameter, ~0.04x RTF CPU, aktif di Studio WASM</td>
-                <td>Browser WebAssembly, aplikasi desktop ringan</td>
+                <td>Native 24 kHz mono, 7.33M param (8.09 MB ONNX / 8.08 MB raw .pdn), 41.0x RT (RTF 0.0244, 1-thread CPU ORT). Bench-ID (Whisper large-v3-turbo): UTMOS 2.841, WER 4.12%, CER 0.76%, DSP Pass 100.0% (120/120)</td>
+                <td>Desktop, server, edge CPU (24 kHz mono)</td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="tier-name">Arbo Nano (Sam, Stage 2B MP-INT8 · Bebas GPL)</span>
+                  <span class="tier-file">sam.pdn (arbo_nano_sam_2b_int8.pdn)</span>
+                </td>
+                <td class="mono-cell">2.42 MB br11</td>
+                <td class="mono-cell">24.00 kHz</td>
+                <td>Native 24 kHz mono, 2.24M param (2.71 MB ONNX / 2.64 MB raw .pdn), 49.3x RT (RTF 0.0203, 1-thread CPU ORT), 11.45x RT (RTF 0.0874, Node v24 WASM relaxed-simd). Bench-ID (Whisper large-v3-turbo): UTMOS 2.142, WER 4.77%, CER 0.87%, DSP Pass 100.0% (120/120)</td>
+                <td>Browser WebAssembly (2.49 MB br11 cold payload), aktif di Studio WASM</td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="tier-name">Arbo Nano Tiny (Segera Hadir)</span>
+                  <span class="tier-file">Stage 2C</span>
+                </td>
+                <td class="mono-cell">&lt; 1 MB br11</td>
+                <td class="mono-cell">24.00 kHz</td>
+                <td>Rencana tier ultra-kompak native 24 kHz mono (belum dilatih/dirilis)</td>
+                <td>Web bandwidth ultra-rendah &amp; edge terbatas</td>
               </tr>
               <tr>
                 <td>
@@ -849,8 +868,8 @@ tts_omar.speak(
                 <span class="release-size">60.57 MB</span>
               </li>
               <li>
-                <code>arbo_paradee_8m.onnx</code>
-                <span class="release-size">8.62 MB</span>
+                <code>arbo_nano_sam_2b_int8.pdn</code>
+                <span class="release-size">2.42 MB br11</span>
               </li>
             </ul>
             <div class="release-actions">
@@ -870,7 +889,7 @@ tts_omar.speak(
     <div class="shell footer-inner">
       <div class="footer-meta">
         <p><strong>ArboTTS v3.1</strong> oleh ARBO-TEAM. Model Nina v3.0 dan Omar v3.1 berlisensi Apache-2.0; kode demo berlisensi MIT.</p>
-        <p>Seluruh sintesis di Studio WASM dan analisis kloning suara berjalan lokal di browser Anda melalui ONNX Runtime Web.</p>
+        <p>Seluruh sintesis di Studio WASM dan analisis kloning suara berjalan lokal di browser Anda melalui <code>arbo_wasm</code> + <code>arbo-g2p</code> (bebas GPL, tanpa <code>espeak-ng</code>). Provenansi Apache-2.0 Arbo Nano: <code>Paradee-8M v1.1</code> dan <code>Ekam/Libra-TTS</code>.</p>
       </div>
       <nav class="footer-links" aria-label="Tautan proyek">
         <a href="https://github.com/ARBO-TEAM/arboTTS" target="_blank" rel="noopener noreferrer">ARBO-TEAM/arboTTS</a>

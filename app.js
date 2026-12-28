@@ -1,4 +1,3 @@
-import { textToParadeeTokens, phonemizeToIpa } from "./g2p.js";
 import { encodeWav } from "./wav.js";
 import { SPEAKERS, applyAcousticDsp, analyzeReferenceAudio, peakNormalize } from "./dsp.js";
 
@@ -50,6 +49,11 @@ const statPhonemes = document.getElementById("stat-phonemes");
 
 // State
 let ortSession = null;
+let arboRuntime = null;
+let arboG2p = null;
+let arboVoice = null;
+let abortRunner = null;
+let legacyG2pFn = null;
 let modelConfig = null;
 let currentBlobUrl = null;
 let selectedSpeaker = "arbo";
@@ -58,12 +62,20 @@ let cloneLang = "id";
 let cloneAnalysisResult = null;
 let audioContext = null;
 
-// IndexedDB Caching Constants
+// Backend selection: "wasm" (default, GPL-free arbo_wasm + arbo-g2p) | "ort" (legacy fallback)
+const RUNTIME_BACKEND = "wasm";
+
+// Legacy ORT IndexedDB Caching Constants
 const DB_NAME = "ArboTTS_Cache_v3";
 const STORE_NAME = "models";
 const DEFAULT_MODEL_NAME = "arbo_paradee_8m.onnx";
 const MODEL_URL = `models/${DEFAULT_MODEL_NAME}`;
 const CONFIG_URL = "models/vocab.json";
+
+const G2P_DATA_URL = "g2p/arbo_g2p_data.json";
+const G2P_TOKENIZER_URL = "g2p/tokenizer.json";
+const WASM_SIMD128_URL = "wasm/arbo_wasm_simd128.wasm";
+const WASM_RELAXED_URL = "wasm/arbo_wasm_relaxed.wasm";
 
 function getAudioContext() {
   if (!audioContext) {
@@ -155,36 +167,85 @@ async function fetchModelWithProgress(url, onProgress) {
   return allChunks.buffer;
 }
 
-// Initialize Model & ONNX WebAssembly SIMD
+// Initialize Arbo Nano WebAssembly runtime (default) or legacy ORT fallback
 async function initModel() {
   try {
     statusCard.classList.remove("hidden");
     statusText.textContent = "Memeriksa cache browser IndexedDB...";
     progressBar.style.width = "5%";
 
-    // 1. Fetch Phoneme Config
-    const cfgResp = await fetch(CONFIG_URL);
+    if (RUNTIME_BACKEND === "wasm") {
+      statusText.textContent = "Memuat Arbo Nano (Sam, 24 kHz) & arbo-g2p...";
+      const [runtimeMod, g2pMod, loaderMod, g2pDataResp, tokResp] = await Promise.all([
+        import("./arbo_runtime.js"),
+        import("./g2p/arbo_g2p.mjs"),
+        import("./wasm/arbo_wasm_loader.mjs"),
+        fetch(G2P_DATA_URL),
+        fetch(G2P_TOKENIZER_URL),
+      ]);
+      if (!g2pDataResp.ok) throw new Error("Gagal mengunduh tabel arbo-g2p");
+      if (!tokResp.ok) throw new Error("Gagal mengunduh konfigurasi tokenizer");
+      const [g2pData, tokenizer] = await Promise.all([g2pDataResp.json(), tokResp.json()]);
+
+      const { ArboWasmRuntime, DEFAULT_VOICES_CONFIG, createAbortableRunner } = runtimeMod;
+      arboG2p = g2pMod.initArboG2p(g2pData, tokenizer);
+      abortRunner = createAbortableRunner();
+      arboVoice = DEFAULT_VOICES_CONFIG.voices[DEFAULT_VOICES_CONFIG.defaultVoice];
+
+      const moduleFactory = loaderMod.createArboWasmModuleFactory();
+      arboRuntime = await ArboWasmRuntime.load({
+        modelUrl: arboVoice.modelUrl,
+        wasmUrl: WASM_SIMD128_URL,
+        relaxedWasmUrl: WASM_RELAXED_URL,
+        sampleRate: arboVoice.sampleRate,
+        maxTokens: DEFAULT_VOICES_CONFIG.maxTokens,
+        moduleFactory,
+        onProgress: ({ loaded, total, pct, stage }) => {
+          const mbLoaded = (loaded / (1024 * 1024)).toFixed(2);
+          const mbTotal = total > 0 ? (total / (1024 * 1024)).toFixed(2) : "?";
+          statusText.textContent = stage === "cache"
+            ? "Arbo Nano dimuat dari cache IndexedDB..."
+            : `Mengunduh Arbo Nano (${stage}): ${mbLoaded} MB / ${mbTotal} MB (${pct}%)`;
+          progressBar.style.width = `${Math.max(5, pct * 0.9)}%`;
+        },
+      });
+      progressBar.style.width = "100%";
+      statusText.textContent = `Siap digunakan! (Arbo Nano 24 kHz · ${arboRuntime.backendTier})`;
+      setTimeout(() => {
+        statusCard.classList.add("hidden");
+      }, 1200);
+      btnSynthesize.disabled = false;
+      if (cloneAnalysisResult) {
+        btnCloneSynthesize.disabled = false;
+      }
+      return;
+    }
+
+    // Legacy ORT fallback path
+    const [{ textToParadeeTokens }, cfgResp] = await Promise.all([
+      import("./g2p.js"),
+      fetch(CONFIG_URL),
+    ]);
     if (!cfgResp.ok) throw new Error("Gagal mengunduh konfigurasi suara");
+    legacyG2pFn = textToParadeeTokens;
     modelConfig = await cfgResp.json();
 
-    // 2. Fetch or Read Model Buffer
     let modelBuffer = await getCachedModel(DEFAULT_MODEL_NAME);
     if (modelBuffer) {
-      statusText.textContent = "Model ArboTTS Paradee-8M dimuat dari cache IndexedDB...";
+      statusText.textContent = "Model legacy dimuat dari cache IndexedDB...";
       progressBar.style.width = "75%";
     } else {
-      statusText.textContent = "Mengunduh model ArboTTS Paradee-8M (9.0 MB)...";
+      statusText.textContent = "Mengunduh model legacy (8.62 MB)...";
       modelBuffer = await fetchModelWithProgress(MODEL_URL, (loaded, total, pct) => {
         const mbLoaded = (loaded / (1024 * 1024)).toFixed(1);
         const mbTotal = (total / (1024 * 1024)).toFixed(1);
         statusText.textContent = `Mengunduh model: ${mbLoaded} MB / ${mbTotal} MB (${pct}%)`;
         progressBar.style.width = `${Math.max(5, pct * 0.75)}%`;
       });
-      cacheModel(DEFAULT_MODEL_NAME, modelBuffer);
+      await cacheModel(DEFAULT_MODEL_NAME, modelBuffer);
     }
 
-    // 3. Initialize ORT Session
-    statusText.textContent = "Menginisialisasi WebAssembly Engine SIMD (Paradee-8M)...";
+    statusText.textContent = "Menginisialisasi WebAssembly Engine SIMD...";
     progressBar.style.width = "85%";
 
     if (window.ort) {
@@ -202,7 +263,7 @@ async function initModel() {
     }
 
     progressBar.style.width = "100%";
-    statusText.textContent = "Siap digunakan! (Paradee-8M 24kHz SIMD Aktif)";
+    statusText.textContent = "Siap digunakan! (24 kHz SIMD Aktif)";
     setTimeout(() => {
       statusCard.classList.add("hidden");
     }, 1200);
@@ -336,14 +397,14 @@ async function handleReferenceAudioFile(file) {
     refDuration.textContent = `${cloneAnalysisResult.duration.toFixed(1)} detik`;
     refSr.textContent = `${cloneAnalysisResult.sampleRate} Hz`;
     refF0.textContent = `~${cloneAnalysisResult.f0} Hz (${cloneAnalysisResult.gender === "female" ? "Wanita" : "Pria"})`;
-    refSpeaker.textContent = cloneAnalysisResult.baseSpeakerId === 1 ? "Arba (Female)" : "Arbo (Male)";
+    refSpeaker.textContent = cloneAnalysisResult.gender === "female" ? "Arbo (DSP Female)" : "Arbo (Male)";
     refSemitones.textContent = `${cloneAnalysisResult.recipe.pitch_shift_semitones > 0 ? "+" : ""}${cloneAnalysisResult.recipe.pitch_shift_semitones} st`;
 
     // Local playback preview
     const previewBlob = new Blob([arrayBuffer], { type: file.type || "audio/wav" });
     cloneRefPlayer.src = URL.createObjectURL(previewBlob);
 
-    if (ortSession) {
+    if (ortSession || arboRuntime) {
       btnCloneSynthesize.disabled = false;
     }
   } catch (err) {
@@ -356,54 +417,80 @@ async function handleReferenceAudioFile(file) {
 }
 
 // Core Synthesis Engine Function
-async function runSynthesis({ text, lang, speakerKey, dspRecipe, speed, modeLabel }) {
+async function runSynthesis({ text, lang, speakerKey, dspRecipe, speed, modeLabel, signal }) {
   if (!text || !text.trim()) {
     alert("Silakan masukkan teks terlebih dahulu.");
     return;
   }
-  if (!ortSession || !modelConfig) {
+  if (!arboRuntime && (!ortSession || !modelConfig || !legacyG2pFn)) {
     alert("Model neural sedang dimuat, harap tunggu sebentar.");
     return;
   }
 
   const startTime = performance.now();
+  const sampleRate = arboRuntime ? arboRuntime.sampleRate : 24000;
+  let rawAudio;
 
-  // 1. Text to IPA and Paradee token framing
-  const { ipa, inputIds, tokens, lang: detectedLang } = textToParadeeTokens(text, modelConfig, lang);
-  statPhonemes.textContent = ipa || "-";
+  if (arboRuntime && arboG2p) {
+    const textChunks = arboG2p.chunkTextForParadee(text, arboRuntime.maxTokens, lang);
+    const ipaParts = [];
+    const idChunks = [];
+    for (const chunk of textChunks) {
+      const ipa = arboG2p.textToIpa(chunk, lang);
+      const ids = arboG2p.textToInputIds(chunk, lang);
+      if (ids.length > 0) {
+        ipaParts.push(ipa);
+        idChunks.push(ids);
+      }
+    }
+    statPhonemes.textContent = ipaParts.join(" | ") || "-";
 
-  if (!tokens || tokens.length === 0) {
-    alert("Tidak ada karakter yang valid untuk disuarakan.");
-    return;
+    if (idChunks.length === 0) {
+      alert("Tidak ada karakter yang valid untuk disuarakan.");
+      return;
+    }
+
+    const result = await arboRuntime.synthesizeStream(idChunks, {
+      speed,
+      gapScale: arboVoice ? arboVoice.gapScale : 1.0,
+      leadKeepS: arboVoice ? arboVoice.leadKeepS : 0.025,
+      signal,
+    });
+    rawAudio = result.audio;
+  } else {
+    const { ipa, inputIds, tokens } = legacyG2pFn(text, modelConfig, lang);
+    statPhonemes.textContent = ipa || "-";
+
+    if (!tokens || tokens.length === 0) {
+      alert("Tidak ada karakter yang valid untuk disuarakan.");
+      return;
+    }
+
+    const seqLen = inputIds.length;
+    const inputIdsTensor = new ort.Tensor("int64", inputIds, [1, seqLen]);
+    const speedTensor = new ort.Tensor("float32", new Float32Array([speed]), [1]);
+
+    const feeds = {
+      input_ids: inputIdsTensor,
+      speed: speedTensor,
+    };
+
+    const results = await ortSession.run(feeds);
+    rawAudio = results.waveform.data;
   }
 
-  // 2. Prepare ONNX Input Tensors
-  const seqLen = inputIds.length;
-  const inputIdsTensor = new ort.Tensor("int64", inputIds, [1, seqLen]);
-  const speedTensor = new ort.Tensor("float32", new Float32Array([speed]), [1]);
-
-  const feeds = {
-    input_ids: inputIdsTensor,
-    speed: speedTensor,
-  };
-
-  // 3. WebAssembly SIMD ONNX Inference
-  const results = await ortSession.run(feeds);
-  const rawAudio = results.waveform.data; // Float32Array at 24,000 Hz
+  if (signal && signal.aborted) {
+    return;
+  }
   const inferenceTimeMs = performance.now() - startTime;
 
-  // 4. Acoustic DSP Morphing (Pitch Shift + Biquad Formant EQ)
-  let processedAudio = await applyAcousticDsp(rawAudio, 24000, dspRecipe);
-
-  // Peak normalization
+  let processedAudio = await applyAcousticDsp(rawAudio, sampleRate, dspRecipe);
   processedAudio = peakNormalize(processedAudio, 0.95);
 
-  // 5. Encode 16-bit PCM WAV
-  const wavBlob = encodeWav(processedAudio, 24000);
+  const wavBlob = encodeWav(processedAudio, sampleRate);
   if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
   currentBlobUrl = URL.createObjectURL(wavBlob);
 
-  // 6. Play and update UI
   outputSection.classList.remove("hidden");
   audioPlayer.src = currentBlobUrl;
   audioPlayer.play();
@@ -411,9 +498,8 @@ async function runSynthesis({ text, lang, speakerKey, dspRecipe, speed, modeLabe
   btnDownload.href = currentBlobUrl;
   btnDownload.download = `arbotts_${modeLabel.toLowerCase().replace(/[^a-z0-9]/g, "_")}_${Date.now()}.wav`;
 
-  // 7. Metrics
-  const durationSec = processedAudio.length / 24000;
-  const rtf = (inferenceTimeMs / 1000) / durationSec;
+  const durationSec = processedAudio.length / sampleRate;
+  const rtf = durationSec > 0 ? (inferenceTimeMs / 1000) / durationSec : 0;
 
   statPersona.textContent = modeLabel;
   statLatency.textContent = `${Math.round(inferenceTimeMs)} ms`;
@@ -425,6 +511,7 @@ async function runSynthesis({ text, lang, speakerKey, dspRecipe, speed, modeLabe
 
 // Studio Synthesis Action
 btnSynthesize.addEventListener("click", async () => {
+  const handle = abortRunner ? abortRunner.start() : null;
   btnSynthesize.disabled = true;
   btnSynthesize.innerHTML = `<span class="spinner"></span> Memproses WebAssembly...`;
 
@@ -438,14 +525,19 @@ btnSynthesize.addEventListener("click", async () => {
       speakerKey: selectedSpeaker,
       dspRecipe: speaker.dsp,
       speed,
-      modeLabel: `${speaker.name} (${speaker.persona})`
+      modeLabel: `${speaker.name} (${speaker.persona})`,
+      signal: handle ? handle.signal : undefined,
     });
   } catch (err) {
+    if (err && err.name === "AbortError") return;
     console.error("Synthesis error:", err);
     alert(`Terjadi kesalahan saat sintesis: ${err.message}`);
   } finally {
-    btnSynthesize.disabled = false;
-    btnSynthesize.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Sintesis Suara (Generate Speech)`;
+    if (handle) handle.finish();
+    if (!handle || !handle.signal.aborted) {
+      btnSynthesize.disabled = false;
+      btnSynthesize.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Sintesis Suara (Generate Speech)`;
+    }
   }
 });
 
@@ -456,12 +548,13 @@ btnCloneSynthesize.addEventListener("click", async () => {
     return;
   }
 
+  const handle = abortRunner ? abortRunner.start() : null;
   btnCloneSynthesize.disabled = true;
   btnCloneSynthesize.innerHTML = `<span class="spinner"></span> Menyesuaikan Timbre & Sintesis...`;
 
   try {
     const speed = parseFloat(cloneSpeedRange.value);
-    const baseSpeakerKey = cloneAnalysisResult.baseSpeakerId === 1 ? "arba" : "arbo";
+    const baseSpeakerKey = "arbo";
 
     await runSynthesis({
       text: cloneTargetInput.value,
@@ -469,14 +562,19 @@ btnCloneSynthesize.addEventListener("click", async () => {
       speakerKey: baseSpeakerKey,
       dspRecipe: cloneAnalysisResult.recipe,
       speed,
-      modeLabel: `Kloning Suara (${cloneAnalysisResult.gender === "female" ? "Wanita" : "Pria"}, F0: ${cloneAnalysisResult.f0}Hz)`
+      modeLabel: `Kloning Suara (${cloneAnalysisResult.gender === "female" ? "Wanita" : "Pria"}, F0: ${cloneAnalysisResult.f0}Hz)`,
+      signal: handle ? handle.signal : undefined,
     });
   } catch (err) {
+    if (err && err.name === "AbortError") return;
     console.error("Clone synthesis error:", err);
     alert(`Terjadi kesalahan saat kloning: ${err.message}`);
   } finally {
-    btnCloneSynthesize.disabled = false;
-    btnCloneSynthesize.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg> Mulai Kloning & Sintesis Suara`;
+    if (handle) handle.finish();
+    if (!handle || !handle.signal.aborted) {
+      btnCloneSynthesize.disabled = false;
+      btnCloneSynthesize.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg> Mulai Kloning & Sintesis Suara`;
+    }
   }
 });
 
