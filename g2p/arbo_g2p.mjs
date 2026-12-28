@@ -709,6 +709,13 @@ export function createArboG2p(data, tokenizer) {
       if (p.isEn) {
         coreIpa = convertSegment(p.text, wordToEnIpa);
       } else if (
+        p.joinPrev &&
+        idx > 0 &&
+        p.text.toLowerCase() === "ng" &&
+        cleanedPieces[idx - 1].text.toLowerCase() === "espeak"
+      ) {
+        coreIpa = " ɛnʤiː";
+      } else if (
         next &&
         next.isEn &&
         next.joinPrev &&
