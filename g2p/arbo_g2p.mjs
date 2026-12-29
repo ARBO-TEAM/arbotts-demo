@@ -3,6 +3,8 @@
  *
  * Data tables are loaded from arbo_g2p_data.json and tokenizer.json
  * (single source of truth exported by export_spec.py).
+ * Curated English subset en_cmudict derived from CMU Pronouncing Dictionary
+ * (cmudict.dict), BSD-2-Clause, Copyright (C) 1993-2015 Carnegie Mellon University.
  */
 
 const OUTER_PUNCT_RE = /^([^\p{L}\p{N}_]*)(.*?)([^\p{L}\p{N}_]*)$/u;
@@ -100,6 +102,7 @@ export function createArboG2p(data, tokenizer) {
   const idPrefixIpa = data.id_prefix_ipa;
   const idOverrides = data.id_overrides;
   const enIpaOverrides = data.en_ipa_overrides;
+  const enCmudict = data.en_cmudict || {};
   const enSuffixRules = data.en_suffix_rules;
   const enTrigraphs = data.en_trigraphs;
   const enDigraphs = data.en_digraphs;
@@ -621,6 +624,7 @@ export function createArboG2p(data, tokenizer) {
     const wLow = word.toLowerCase();
     if (!wLow) return "";
     if (hasOwn(enIpaOverrides, wLow)) return enIpaOverrides[wLow];
+    if (hasOwn(enCmudict, wLow)) return enCmudict[wLow];
     return enWordLts(wLow);
   }
 
