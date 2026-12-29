@@ -66,7 +66,7 @@ let audioContext = null;
 const RUNTIME_BACKEND = "wasm";
 
 // Legacy ORT IndexedDB Caching Constants
-const DB_NAME = "ArboTTS_Cache_v3";
+const DB_NAME = "ArboTTS_Cache_v4";
 const STORE_NAME = "models";
 const DEFAULT_MODEL_NAME = "arbo_paradee_8m.onnx";
 const MODEL_URL = `models/${DEFAULT_MODEL_NAME}`;
