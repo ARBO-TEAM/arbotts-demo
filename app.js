@@ -15,6 +15,8 @@ const speedVal = document.getElementById("speed-val");
 const btnLangId = document.getElementById("btn-lang-id");
 const btnLangEn = document.getElementById("btn-lang-en");
 const presetBtns = document.querySelectorAll(".preset-btn");
+const modelTierBtns = document.querySelectorAll(".model-tier-btn");
+const activeTierSummary = document.getElementById("active-tier-summary");
 
 // DOM Elements - Voice Cloning Tab
 const cloneDropzone = document.getElementById("clone-dropzone");
@@ -52,6 +54,10 @@ let ortSession = null;
 let arboRuntime = null;
 let arboG2p = null;
 let arboVoice = null;
+let arboShared = null;
+let selectedVoiceId = "sam";
+let activeLoadSeq = 0;
+let statusHideTimer = null;
 let abortRunner = null;
 let legacyG2pFn = null;
 let modelConfig = null;
@@ -65,8 +71,8 @@ let audioContext = null;
 // Backend selection: "wasm" (default, GPL-free arbo_wasm + arbo-g2p) | "ort" (legacy fallback)
 const RUNTIME_BACKEND = "wasm";
 
-// Legacy ORT IndexedDB Caching Constants
-const DB_NAME = "ArboTTS_Cache_v4";
+// IndexedDB Caching Constants (aligned with ArboWasmRuntime cache version)
+const DB_NAME = "ArboTTS_Cache_v5";
 const STORE_NAME = "models";
 const DEFAULT_MODEL_NAME = "arbo_paradee_8m.onnx";
 const MODEL_URL = `models/${DEFAULT_MODEL_NAME}`;
@@ -167,57 +173,155 @@ async function fetchModelWithProgress(url, onProgress) {
   return allChunks.buffer;
 }
 
-// Initialize Arbo Nano WebAssembly runtime (default) or legacy ORT fallback
+function clearStatusHideTimer() {
+  if (statusHideTimer) {
+    clearTimeout(statusHideTimer);
+    statusHideTimer = null;
+  }
+}
+
+function syncTierButtons(voiceId) {
+  modelTierBtns.forEach((btn) => {
+    const isActive = btn.getAttribute("data-tier") === voiceId;
+    btn.classList.toggle("active", isActive);
+    btn.setAttribute("aria-pressed", String(isActive));
+  });
+}
+
+function updateActiveTierSummary(voice) {
+  if (!activeTierSummary || !voice) return;
+  activeTierSummary.textContent =
+    `Aktif: ${voice.label} · ${voice.sizeLabel} model / ${voice.coldSizeLabel} total dingin · ${voice.paramsLabel} param`;
+}
+
+async function ensureWasmSharedAssets() {
+  if (arboShared) return arboShared;
+
+  const [runtimeMod, g2pMod, loaderMod, g2pDataResp, tokResp] = await Promise.all([
+    import("./arbo_runtime.js"),
+    import("./g2p/arbo_g2p.mjs"),
+    import("./wasm/arbo_wasm_loader.mjs"),
+    fetch(G2P_DATA_URL),
+    fetch(G2P_TOKENIZER_URL),
+  ]);
+  if (!g2pDataResp.ok) throw new Error("Gagal mengunduh tabel arbo-g2p");
+  if (!tokResp.ok) throw new Error("Gagal mengunduh konfigurasi tokenizer");
+  const [g2pData, tokenizer] = await Promise.all([g2pDataResp.json(), tokResp.json()]);
+
+  const capabilities = runtimeMod.detectWasmCapabilities();
+  if (!capabilities.wasm || !capabilities.simd128) {
+    throw new runtimeMod.UnsupportedError(
+      "Browser ini tidak mendukung WebAssembly SIMD128 yang diperlukan oleh ArboTTS WASM.",
+      "WASM_SIMD_UNSUPPORTED",
+      capabilities
+    );
+  }
+  const wasmBinaryUrl = capabilities.relaxedSimd ? WASM_RELAXED_URL : WASM_SIMD128_URL;
+  const wasmResp = await fetch(wasmBinaryUrl);
+  if (!wasmResp.ok) {
+    throw new Error(`Gagal mengunduh biner WebAssembly (${wasmBinaryUrl})`);
+  }
+  const wasmBuffer = await wasmResp.arrayBuffer();
+
+  arboG2p = g2pMod.initArboG2p(g2pData, tokenizer);
+  abortRunner = runtimeMod.createAbortableRunner();
+  arboShared = {
+    ArboWasmRuntime: runtimeMod.ArboWasmRuntime,
+    voicesConfig: runtimeMod.DEFAULT_VOICES_CONFIG,
+    moduleFactory: loaderMod.createArboWasmModuleFactory({ wasmBuffer }),
+  };
+  return arboShared;
+}
+
+async function loadWasmTier(voiceId) {
+  const loadSeq = ++activeLoadSeq;
+  clearStatusHideTimer();
+
+  if (abortRunner) {
+    abortRunner.cancel();
+  }
+  if (arboRuntime) {
+    arboRuntime.dispose();
+    arboRuntime = null;
+  }
+
+  btnSynthesize.disabled = true;
+  btnCloneSynthesize.disabled = true;
+  statusCard.classList.remove("hidden");
+  progressBar.style.backgroundColor = "";
+  progressBar.style.width = "5%";
+  syncTierButtons(voiceId);
+
+  try {
+    const shared = await ensureWasmSharedAssets();
+    if (loadSeq !== activeLoadSeq) return;
+
+    const { ArboWasmRuntime, voicesConfig, moduleFactory } = shared;
+    const nextVoice = voicesConfig.voices[voiceId] || voicesConfig.voices[voicesConfig.defaultVoice];
+    selectedVoiceId = nextVoice.id;
+    arboVoice = nextVoice;
+    syncTierButtons(nextVoice.id);
+    updateActiveTierSummary(nextVoice);
+
+    statusText.textContent = `Memuat ${nextVoice.label} (Sam v3 E2E, ${nextVoice.sizeLabel})...`;
+
+    const runtime = await ArboWasmRuntime.load({
+      modelUrl: nextVoice.modelUrl,
+      cacheKey: nextVoice.cacheKey,
+      wasmUrl: WASM_SIMD128_URL,
+      relaxedWasmUrl: WASM_RELAXED_URL,
+      sampleRate: nextVoice.sampleRate,
+      maxTokens: voicesConfig.maxTokens,
+      moduleFactory,
+      onProgress: ({ loaded, total, pct, stage }) => {
+        if (loadSeq !== activeLoadSeq) return;
+        const mbLoaded = (loaded / (1024 * 1024)).toFixed(2);
+        const mbTotal = total > 0 ? (total / (1024 * 1024)).toFixed(2) : "?";
+        statusText.textContent = stage === "cache"
+          ? `${nextVoice.label} (Sam v3 E2E) dimuat dari cache IndexedDB...`
+          : `Mengunduh ${nextVoice.label} Sam v3 E2E (${stage}): ${mbLoaded} MB / ${mbTotal} MB (${pct}%)`;
+        progressBar.style.width = `${Math.max(5, pct * 0.9)}%`;
+      },
+    });
+
+    if (loadSeq !== activeLoadSeq) {
+      runtime.dispose();
+      return;
+    }
+
+    arboRuntime = runtime;
+    progressBar.style.width = "100%";
+    statusText.textContent = `Siap digunakan! (${nextVoice.label} Sam v3 E2E · 24 kHz · ${runtime.backendTier})`;
+    statusHideTimer = setTimeout(() => {
+      if (loadSeq === activeLoadSeq) {
+        statusCard.classList.add("hidden");
+      }
+      statusHideTimer = null;
+    }, 1400);
+
+    btnSynthesize.disabled = false;
+    btnSynthesize.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg> <span>Sintesis Suara</span>`;
+    if (cloneAnalysisResult) {
+      btnCloneSynthesize.disabled = false;
+    }
+  } catch (err) {
+    if (loadSeq !== activeLoadSeq) return;
+    console.error("Init error:", err);
+    statusText.textContent = `Error: ${err.message}`;
+    progressBar.style.backgroundColor = "#ef4444";
+  }
+}
+
+// Initialize Arbo Nano Sam v3 End-to-End WebAssembly runtime (default) or legacy ORT fallback
 async function initModel() {
   try {
+    clearStatusHideTimer();
     statusCard.classList.remove("hidden");
     statusText.textContent = "Memeriksa cache browser IndexedDB...";
     progressBar.style.width = "5%";
 
     if (RUNTIME_BACKEND === "wasm") {
-      statusText.textContent = "Memuat Arbo Nano (Sam, 24 kHz) & arbo-g2p...";
-      const [runtimeMod, g2pMod, loaderMod, g2pDataResp, tokResp] = await Promise.all([
-        import("./arbo_runtime.js"),
-        import("./g2p/arbo_g2p.mjs"),
-        import("./wasm/arbo_wasm_loader.mjs"),
-        fetch(G2P_DATA_URL),
-        fetch(G2P_TOKENIZER_URL),
-      ]);
-      if (!g2pDataResp.ok) throw new Error("Gagal mengunduh tabel arbo-g2p");
-      if (!tokResp.ok) throw new Error("Gagal mengunduh konfigurasi tokenizer");
-      const [g2pData, tokenizer] = await Promise.all([g2pDataResp.json(), tokResp.json()]);
-
-      const { ArboWasmRuntime, DEFAULT_VOICES_CONFIG, createAbortableRunner } = runtimeMod;
-      arboG2p = g2pMod.initArboG2p(g2pData, tokenizer);
-      abortRunner = createAbortableRunner();
-      arboVoice = DEFAULT_VOICES_CONFIG.voices[DEFAULT_VOICES_CONFIG.defaultVoice];
-
-      const moduleFactory = loaderMod.createArboWasmModuleFactory();
-      arboRuntime = await ArboWasmRuntime.load({
-        modelUrl: arboVoice.modelUrl,
-        wasmUrl: WASM_SIMD128_URL,
-        relaxedWasmUrl: WASM_RELAXED_URL,
-        sampleRate: arboVoice.sampleRate,
-        maxTokens: DEFAULT_VOICES_CONFIG.maxTokens,
-        moduleFactory,
-        onProgress: ({ loaded, total, pct, stage }) => {
-          const mbLoaded = (loaded / (1024 * 1024)).toFixed(2);
-          const mbTotal = total > 0 ? (total / (1024 * 1024)).toFixed(2) : "?";
-          statusText.textContent = stage === "cache"
-            ? "Arbo Nano dimuat dari cache IndexedDB..."
-            : `Mengunduh Arbo Nano (${stage}): ${mbLoaded} MB / ${mbTotal} MB (${pct}%)`;
-          progressBar.style.width = `${Math.max(5, pct * 0.9)}%`;
-        },
-      });
-      progressBar.style.width = "100%";
-      statusText.textContent = `Siap digunakan! (Arbo Nano 24 kHz · ${arboRuntime.backendTier})`;
-      setTimeout(() => {
-        statusCard.classList.add("hidden");
-      }, 1200);
-      btnSynthesize.disabled = false;
-      if (cloneAnalysisResult) {
-        btnCloneSynthesize.disabled = false;
-      }
+      await loadWasmTier(selectedVoiceId);
       return;
     }
 
@@ -292,6 +396,18 @@ tabNavClone.addEventListener("click", () => {
   tabNavStudio.classList.remove("active");
   tabStudio.style.display = "none";
   tabClone.style.display = "block";
+});
+
+// Model Tier Selection (Sam v3 E2E trio)
+modelTierBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const nextTier = btn.getAttribute("data-tier");
+    if (!nextTier) return;
+    if (RUNTIME_BACKEND !== "wasm") return;
+    if (nextTier === selectedVoiceId && arboRuntime) return;
+    selectedVoiceId = nextTier;
+    loadWasmTier(nextTier);
+  });
 });
 
 // Speaker Selection
@@ -518,6 +634,7 @@ btnSynthesize.addEventListener("click", async () => {
   try {
     const speaker = SPEAKERS[selectedSpeaker] || SPEAKERS.arbo;
     const speed = parseFloat(speedRange.value);
+    const tierTag = arboVoice ? ` · Sam v3 E2E ${arboVoice.shortLabel}` : "";
 
     await runSynthesis({
       text: textInput.value,
@@ -525,7 +642,7 @@ btnSynthesize.addEventListener("click", async () => {
       speakerKey: selectedSpeaker,
       dspRecipe: speaker.dsp,
       speed,
-      modeLabel: `${speaker.name} (${speaker.persona})`,
+      modeLabel: `${speaker.name} (${speaker.persona})${tierTag}`,
       signal: handle ? handle.signal : undefined,
     });
   } catch (err) {
@@ -534,9 +651,9 @@ btnSynthesize.addEventListener("click", async () => {
     alert(`Terjadi kesalahan saat sintesis: ${err.message}`);
   } finally {
     if (handle) handle.finish();
-    if (!handle || !handle.signal.aborted) {
+    if ((!handle || !handle.signal.aborted) && (arboRuntime || ortSession)) {
       btnSynthesize.disabled = false;
-      btnSynthesize.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Sintesis Suara (Generate Speech)`;
+      btnSynthesize.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg> <span>Sintesis Suara</span>`;
     }
   }
 });
@@ -555,6 +672,7 @@ btnCloneSynthesize.addEventListener("click", async () => {
   try {
     const speed = parseFloat(cloneSpeedRange.value);
     const baseSpeakerKey = "arbo";
+    const tierTag = arboVoice ? ` · ${arboVoice.shortLabel}` : "";
 
     await runSynthesis({
       text: cloneTargetInput.value,
@@ -562,7 +680,7 @@ btnCloneSynthesize.addEventListener("click", async () => {
       speakerKey: baseSpeakerKey,
       dspRecipe: cloneAnalysisResult.recipe,
       speed,
-      modeLabel: `Kloning Suara (${cloneAnalysisResult.gender === "female" ? "Wanita" : "Pria"}, F0: ${cloneAnalysisResult.f0}Hz)`,
+      modeLabel: `Kloning Suara (${cloneAnalysisResult.gender === "female" ? "Wanita" : "Pria"}, F0: ${cloneAnalysisResult.f0}Hz)${tierTag}`,
       signal: handle ? handle.signal : undefined,
     });
   } catch (err) {
@@ -571,9 +689,9 @@ btnCloneSynthesize.addEventListener("click", async () => {
     alert(`Terjadi kesalahan saat kloning: ${err.message}`);
   } finally {
     if (handle) handle.finish();
-    if (!handle || !handle.signal.aborted) {
+    if ((!handle || !handle.signal.aborted) && (arboRuntime || ortSession)) {
       btnCloneSynthesize.disabled = false;
-      btnCloneSynthesize.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg> Mulai Kloning & Sintesis Suara`;
+      btnCloneSynthesize.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg> <span>Mulai Kloning &amp; Sintesis Suara</span>`;
     }
   }
 });

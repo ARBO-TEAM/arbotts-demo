@@ -1,31 +1,73 @@
-export const CACHE_DB_NAME = "ArboTTS_Cache_v4";
-export const LEGACY_CACHE_DB_NAME = "ArboTTS_Cache_v3";
+export const CACHE_DB_NAME = "ArboTTS_Cache_v5";
+export const LEGACY_CACHE_DB_NAME = "ArboTTS_Cache_v4";
 const CACHE_STORE_NAME = "models";
 
 export const DEFAULT_SAMPLE_RATE = 24000;
 export const DEFAULT_MAX_TOKENS = 512;
 
 export const DEFAULT_VOICES_CONFIG = Object.freeze({
-  schemaVersion: 1,
+  schemaVersion: 2,
   sampleRate: DEFAULT_SAMPLE_RATE,
   maxTokens: DEFAULT_MAX_TOKENS,
   defaultVoice: "sam",
   voices: Object.freeze({
-    sam: Object.freeze({
-      id: "sam",
+    sam_tiny: Object.freeze({
+      id: "sam_tiny",
       name: "Sam",
+      tier: "tiny",
+      label: "Arbo Nano Tiny",
+      shortLabel: "Tiny",
+      sizeLabel: "0.97 MB br11",
+      coldSizeLabel: "1.05 MB br11",
+      paramsLabel: "0.88M",
+      utmos: "2.610",
+      wer: "5.17%",
+      cer: "0.98%",
+      wasmRt: "23.77x RT",
       gender: "male",
       sampleRate: DEFAULT_SAMPLE_RATE,
-      modelUrl: "models/sam.pdn",
+      modelUrl: "models/sam_tiny.pdn",
+      cacheKey: "sam_v3_e2e_tiny:models/sam_tiny.pdn",
       gapScale: 1.0,
       leadKeepS: 0.025,
     }),
-    nina: Object.freeze({
-      id: "nina",
-      name: "Nina",
-      gender: "female",
+    sam: Object.freeze({
+      id: "sam",
+      name: "Sam",
+      tier: "nano",
+      label: "Arbo Nano",
+      shortLabel: "Nano",
+      sizeLabel: "2.41 MB br11",
+      coldSizeLabel: "2.49 MB br11",
+      paramsLabel: "2.26M",
+      utmos: "2.774",
+      wer: "4.31%",
+      cer: "0.80%",
+      wasmRt: "12.61x RT",
+      gender: "male",
       sampleRate: DEFAULT_SAMPLE_RATE,
-      modelUrl: "models/nina.pdn",
+      modelUrl: "models/sam.pdn",
+      cacheKey: "sam_v3_e2e_nano:models/sam.pdn",
+      gapScale: 1.0,
+      leadKeepS: 0.025,
+    }),
+    sam_plus: Object.freeze({
+      id: "sam_plus",
+      name: "Sam",
+      tier: "plus",
+      label: "Arbo Nano Plus",
+      shortLabel: "Plus",
+      sizeLabel: "4.78 MB br11",
+      coldSizeLabel: "4.86 MB br11",
+      paramsLabel: "4.64M",
+      utmos: "3.097",
+      wer: "4.28%",
+      cer: "0.87%",
+      wasmRt: "9.62x RT",
+      gender: "male",
+      sampleRate: DEFAULT_SAMPLE_RATE,
+      modelUrl: "models/sam_plus.pdn",
+      cacheKey: "sam_v3_e2e_plus:models/sam_plus.pdn",
       gapScale: 1.0,
       leadKeepS: 0.025,
     }),
