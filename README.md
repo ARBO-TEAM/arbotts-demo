@@ -5,7 +5,7 @@ Static web showcase and browser studio for [ArboTTS](https://github.com/ARBO-TEA
 The site has two parts:
 
 1. **ArboTTS v3.0 and v3.1 A/B showcase.** Side-by-side 22.05 kHz WAV comparisons of the commercial Apache-2.0 FP32 voices (Nina v3.0 and Omar v3.1, 60.57 MB each) against legacy v2 models (Nina v2.6 and Omar v2.7, CC BY-NC-SA 4.0).
-2. **Arbo Nano WebAssembly Studio (Sam, 24 kHz, Bebas GPL).** Client-side bilingual Indonesian and English synthesis and local voice cloning running `models/sam.pdn` (`2.42 MB` br11, native 24 kHz mono) in the browser via custom `arbo_wasm` (`52.0 kB` br11 relaxed-simd / `52.1 kB` br11 simd128) and MIT-licensed `arbo-g2p` JS (`19.0 kB` br11, `1,080/1,080` parity test, zero `espeak-ng`). Cold model + engine + G2P payload is **`2.49 MB` br11**. No server, CDN runtime, or API key is required, and user audio never leaves the device.
+2. **Arbo Nano WebAssembly Studio (Sam, 24 kHz, Bebas GPL).** Client-side bilingual Indonesian and English synthesis and local voice cloning running `models/sam.pdn` (`2.42 MB` br11 / `2,418,668 B`, native 24 kHz mono) in the browser via custom `arbo_wasm` (`52.0 kB` br11 relaxed-simd / `52.1 kB` br11 simd128) and MIT-licensed `arbo-g2p` JS (`19.7 kB` br11 / `19,680 B`, `1,080/1,080` parity test, zero `espeak-ng`). Cold model + engine + G2P payload is **`2.49 MB` br11** (`2,491,623 B`). No server, CDN runtime, or API key is required, and user audio never leaves the device.
 
 ## ArboTTS v3.0 and v3.1 benchmark summary
 
@@ -32,10 +32,10 @@ The interactive `#studio` section runs locally in the browser with a GPL-free st
 | Tier | Params | ONNX Size | `.pdn` v1 Size (Raw / br11) | Speed | `ARBO-TTS-Bench-ID` (120 utts, Whisper large-v3-turbo) | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | **Arbo Nano Plus** (Sam, Stage 2A v1 MP-INT8) | 7.33M | 8.09 MB (`paradee_sam_2a_mp_int8.onnx`) | 8.08 MB raw / **7.35 MB br11** | **41.0x RT** (`RTF 0.0244`, 1-thread CPU ORT) | UTMOS **2.841**, WER **4.12%**, CER **0.76%**, DSP Pass **100.0%** (120/120) | Ready |
-| **Arbo Nano** (Sam, Stage 2B MP-INT8) | 2.24M | 2.71 MB (`arbo_nano_sam_2b_int8.onnx`) | 2.64 MB raw / **2.42 MB br11** (`models/sam.pdn`) | **49.3x RT** (`RTF 0.0203`, 1-thread CPU ORT) / **11.45x RT** (`RTF 0.0874`, Node v24 WASM relaxed-simd) | UTMOS **2.142**, WER **4.77%**, CER **0.87%**, DSP Pass **100.0%** (120/120) | Active in Studio |
+| **Arbo Nano** (Sam, Stage 2B step 12,000 MP-INT8) | 2.24M | 2.71 MB (`arbo_nano_sam_2b_int8.onnx` / local: `arbo_nano_sam_2b_12k_int8.onnx`) | 2.64 MB raw / **2.42 MB br11** (`2,644,640 B` / `2,418,668 B`, `models/sam.pdn`) | **49.4x RT** (`RTF 0.0202`, 1-thread CPU ORT) / **8.97x RT** (Node v24 1-thread WASM relaxed-simd, 8.15s in 909.1 ms) | UTMOS **2.317**, WER **5.05%**, CER **0.84%**, DSP Pass **100.0%** (120/120) | Active in Studio |
 | **Arbo Nano Tiny** (Stage 2C) | TBD | TBD | `< 1 MB` br11 target | TBD | TBD | Coming Soon |
 
-- **GPL-free browser stack.** `g2p/` (`arbo_g2p.mjs`, `arbo_g2p_data.json`, `tokenizer.json`; `19.0 kB` br11, `1,080/1,080` parity test, zero `espeak-ng`) + `wasm/` (`arbo_wasm_relaxed.wasm` `52.0 kB` br11 / `arbo_wasm_simd128.wasm` `52.1 kB` br11, `arbo_wasm_loader.mjs`) + `models/sam.pdn` (`2.42 MB` br11) = **`2.49 MB` br11** cold model + engine + G2P payload, cached in IndexedDB (`ArboTTS_Cache_v4`).
+- **GPL-free browser stack.** `g2p/` (`arbo_g2p.mjs`, `arbo_g2p_data.json`, `tokenizer.json`; `19.7 kB` br11 / `19,680 B`, `1,080/1,080` parity test, zero `espeak-ng`) + `wasm/` (`arbo_wasm_relaxed.wasm` `52.0 kB` br11 / `arbo_wasm_simd128.wasm` `52.1 kB` br11, `arbo_wasm_loader.mjs`) + `models/sam.pdn` (`2.42 MB` br11 / `2,418,668 B`) = **`2.49 MB` br11** (`2,491,623 B`) cold model + engine + G2P payload, cached in IndexedDB (`ArboTTS_Cache_v4`).
 - **Streaming & cancellation.** `arbo_runtime.js` chunks long inputs to `T <= 512` tokens via `chunkTextForParadee`, stitches chunks cleanly in `synthesizeStream`, and supports `AbortSignal` cancellation.
 - **Studio personas.** Five preset DSP voices (Arbo, Bimo, Dimas, Danu, and Bayu) processed in `dsp.js` and encoded to 16-bit PCM WAV in `wav.js`.
 - **Local voice cloning.** Analyzes an uploaded 5 to 15 second reference recording with Web Audio API in browser memory without uploading files.

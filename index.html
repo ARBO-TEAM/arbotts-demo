@@ -477,7 +477,7 @@
             <h2 class="section-title">Sintesis WebAssembly Arbo Nano (Sam, 24 kHz, 2.42 MB br11, Bebas GPL)</h2>
           </div>
           <p class="section-desc">
-            Coba sintesis bilingual Bahasa Indonesia dan Inggris native 24 kHz mono menggunakan <code>arbo_wasm</code> (52.0 kB br11 relaxed-simd), <code>arbo-g2p</code> JS (19.0 kB br11, tanpa <code>espeak-ng</code>), dan bobot <code>sam.pdn</code> (2.42 MB br11) — total 2.49 MB br11 disimpan di cache IndexedDB. Teks dan rekaman referensi tidak dikirim ke server.
+            Coba sintesis bilingual Bahasa Indonesia dan Inggris native 24 kHz mono menggunakan <code>arbo_wasm</code> (52.0 kB br11 relaxed-simd), <code>arbo-g2p</code> JS (19.7 kB br11, tanpa <code>espeak-ng</code>), dan bobot <code>sam.pdn</code> (2.42 MB br11) — total 2.49 MB br11 disimpan di cache IndexedDB. Teks dan rekaman referensi tidak dikirim ke server.
           </p>
         </div>
 
@@ -773,7 +773,7 @@
                 </td>
                 <td class="mono-cell">2.42 MB br11</td>
                 <td class="mono-cell">24.00 kHz</td>
-                <td>Native 24 kHz mono, 2.24M param (2.71 MB ONNX / 2.64 MB raw .pdn), 49.3x RT (RTF 0.0203, 1-thread CPU ORT), 11.45x RT (RTF 0.0874, Node v24 WASM relaxed-simd). Bench-ID (Whisper large-v3-turbo): UTMOS 2.142, WER 4.77%, CER 0.87%, DSP Pass 100.0% (120/120)</td>
+                <td>Native 24 kHz mono, 2.24M param (Stage 2B step 12,000 MP-INT8; 2.71 MB ONNX / 2.64 MB raw .pdn / 2,418,668 B br11), 49.4x RT (RTF 0.0202, 1-thread CPU ORT), 8.97x RT (Node v24 1-thread WASM relaxed-simd, 8.15s in 909.1 ms). Bench-ID (Whisper large-v3-turbo): UTMOS 2.317, WER 5.05%, CER 0.84%, DSP Pass 100.0% (120/120)</td>
                 <td>Browser WebAssembly (2.49 MB br11 cold payload), aktif di Studio WASM</td>
               </tr>
               <tr>
