@@ -67,12 +67,13 @@ let currentLang = "id";
 let cloneLang = "id";
 let cloneAnalysisResult = null;
 let audioContext = null;
+let activeStreamStop = null;
 
 // Backend selection: "wasm" (default, GPL-free arbo_wasm + arbo-g2p) | "ort" (legacy fallback)
 const RUNTIME_BACKEND = "wasm";
 
 // IndexedDB Caching Constants (aligned with ArboWasmRuntime cache version)
-const DB_NAME = "ArboTTS_Cache_v5";
+const DB_NAME = "ArboTTS_Cache_v6";
 const STORE_NAME = "models";
 const DEFAULT_MODEL_NAME = "arbo_paradee_8m.onnx";
 const MODEL_URL = `models/${DEFAULT_MODEL_NAME}`;
@@ -188,10 +189,103 @@ function syncTierButtons(voiceId) {
   });
 }
 
+function stopStreamPlayback() {
+  if (activeStreamStop) {
+    activeStreamStop();
+    activeStreamStop = null;
+  }
+}
+
+function isEmptyDspRecipe(dspRecipe) {
+  return !dspRecipe || Object.keys(dspRecipe).length === 0;
+}
+
+function createStreamPlayer(sampleRate, { gapSec = 0.12, gapScale = 1.0 } = {}) {
+  let ctx = null;
+  try {
+    ctx = getAudioContext();
+  } catch {
+    return null;
+  }
+  if (!ctx || ctx.state === "closed") return null;
+
+  const sources = [];
+  const interChunkGap = Math.max(0, gapSec * gapScale);
+  let nextStartTime = 0;
+  let lastTextChunkIndex = -1;
+  let stopped = false;
+  let playedCount = 0;
+
+  function stop() {
+    if (stopped) return;
+    stopped = true;
+    for (const src of sources) {
+      try {
+        src.stop();
+        src.disconnect();
+      } catch {}
+    }
+    sources.length = 0;
+  }
+
+  function push(chunkAudio, meta = {}) {
+    if (stopped || !chunkAudio || chunkAudio.length === 0) return false;
+    try {
+      const buf = ctx.createBuffer(1, chunkAudio.length, sampleRate);
+      const dst = buf.getChannelData(0);
+      for (let i = 0; i < chunkAudio.length; i++) {
+        const s = chunkAudio[i];
+        dst[i] = Number.isFinite(s) ? Math.max(-0.99, Math.min(0.99, s)) : 0;
+      }
+
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+
+      const now = ctx.currentTime;
+      const chunkIdx = typeof meta.index === "number" ? meta.index : 0;
+      if (playedCount === 0) {
+        nextStartTime = now + 0.015;
+      } else {
+        if (chunkIdx > lastTextChunkIndex) {
+          nextStartTime += interChunkGap;
+        }
+        if (nextStartTime < now) {
+          nextStartTime = now + 0.005;
+        }
+      }
+
+      src.start(nextStartTime);
+      nextStartTime += buf.duration;
+      lastTextChunkIndex = chunkIdx;
+      playedCount += 1;
+      sources.push(src);
+      src.onended = () => {
+        const idx = sources.indexOf(src);
+        if (idx !== -1) sources.splice(idx, 1);
+      };
+      return true;
+    } catch {
+      stop();
+      return false;
+    }
+  }
+
+  return {
+    push,
+    stop,
+    get playedCount() {
+      return playedCount;
+    },
+  };
+}
+
 function updateActiveTierSummary(voice) {
   if (!activeTierSummary || !voice) return;
+  const speedPart = voice.wasmRt ? ` · ${voice.wasmRt}` : "";
+  const ttfaPart = voice.ttfaMs ? ` · TTFA ${voice.ttfaMs}` : "";
   activeTierSummary.textContent =
-    `Aktif: ${voice.label} · ${voice.sizeLabel} model / ${voice.coldSizeLabel} total dingin · ${voice.paramsLabel} param`;
+    `Aktif: ${voice.label} · ${voice.sizeLabel} model / ${voice.coldSizeLabel} total dingin · ${voice.paramsLabel} param${speedPart}${ttfaPart}`;
 }
 
 async function ensureWasmSharedAssets() {
@@ -237,6 +331,7 @@ async function loadWasmTier(voiceId) {
   const loadSeq = ++activeLoadSeq;
   clearStatusHideTimer();
 
+  stopStreamPlayback();
   if (abortRunner) {
     abortRunner.cancel();
   }
@@ -263,7 +358,7 @@ async function loadWasmTier(voiceId) {
     syncTierButtons(nextVoice.id);
     updateActiveTierSummary(nextVoice);
 
-    statusText.textContent = `Memuat ${nextVoice.label} (Sam v3 E2E, ${nextVoice.sizeLabel})...`;
+    statusText.textContent = `Memuat ${nextVoice.label} (v3.3.0, ${nextVoice.sizeLabel})...`;
 
     const runtime = await ArboWasmRuntime.load({
       modelUrl: nextVoice.modelUrl,
@@ -278,8 +373,8 @@ async function loadWasmTier(voiceId) {
         const mbLoaded = (loaded / (1024 * 1024)).toFixed(2);
         const mbTotal = total > 0 ? (total / (1024 * 1024)).toFixed(2) : "?";
         statusText.textContent = stage === "cache"
-          ? `${nextVoice.label} (Sam v3 E2E) dimuat dari cache IndexedDB...`
-          : `Mengunduh ${nextVoice.label} Sam v3 E2E (${stage}): ${mbLoaded} MB / ${mbTotal} MB (${pct}%)`;
+          ? `${nextVoice.label} (v3.3.0) dimuat dari cache IndexedDB...`
+          : `Mengunduh ${nextVoice.label} v3.3.0 (${stage}): ${mbLoaded} MB / ${mbTotal} MB (${pct}%)`;
         progressBar.style.width = `${Math.max(5, pct * 0.9)}%`;
       },
     });
@@ -291,7 +386,8 @@ async function loadWasmTier(voiceId) {
 
     arboRuntime = runtime;
     progressBar.style.width = "100%";
-    statusText.textContent = `Siap digunakan! (${nextVoice.label} Sam v3 E2E · 24 kHz · ${runtime.backendTier})`;
+    const streamBadge = runtime.hasStreaming ? " · streaming" : "";
+    statusText.textContent = `Siap digunakan! (${nextVoice.label} v3.3.0 · 24 kHz · ${runtime.backendTier}${streamBadge})`;
     statusHideTimer = setTimeout(() => {
       if (loadSeq === activeLoadSeq) {
         statusCard.classList.add("hidden");
@@ -543,9 +639,16 @@ async function runSynthesis({ text, lang, speakerKey, dspRecipe, speed, modeLabe
     return;
   }
 
+  stopStreamPlayback();
+  audioPlayer.pause();
+
   const startTime = performance.now();
   const sampleRate = arboRuntime ? arboRuntime.sampleRate : 24000;
   let rawAudio;
+  let firstAudioMs = 0;
+  let usedStreaming = false;
+  let streamPlayed = false;
+  let streamPlayer = null;
 
   if (arboRuntime && arboG2p) {
     const textChunks = arboG2p.chunkTextForParadee(text, arboRuntime.maxTokens, lang);
@@ -566,13 +669,54 @@ async function runSynthesis({ text, lang, speakerKey, dspRecipe, speed, modeLabe
       return;
     }
 
-    const result = await arboRuntime.synthesizeStream(idChunks, {
-      speed,
-      gapScale: arboVoice ? arboVoice.gapScale : 1.0,
-      leadKeepS: arboVoice ? arboVoice.leadKeepS : 0.025,
-      signal,
-    });
+    const gapScale = arboVoice ? arboVoice.gapScale : 1.0;
+    const leadKeepS = arboVoice ? arboVoice.leadKeepS : 0.025;
+    const canLiveStream = arboRuntime.hasStreaming && isEmptyDspRecipe(dspRecipe);
+    if (canLiveStream) {
+      streamPlayer = createStreamPlayer(sampleRate, { gapScale });
+      if (streamPlayer) {
+        activeStreamStop = () => streamPlayer.stop();
+      }
+    }
+
+    clearStatusHideTimer();
+    statusCard.classList.remove("hidden");
+    progressBar.style.backgroundColor = "";
+    progressBar.style.width = "15%";
+    statusText.textContent = `Mensintesis dengan ${arboVoice ? arboVoice.label : "Arbo Nano"}...`;
+
+    let result;
+    try {
+      result = await arboRuntime.synthesizeStream(idChunks, {
+        speed,
+        gapScale,
+        leadKeepS,
+        signal,
+        onChunk: (chunkAudio, meta) => {
+          if (signal && signal.aborted) return;
+          if (streamPlayer && meta.streaming) {
+            streamPlayer.push(chunkAudio, meta);
+          }
+          const pct = Math.min(95, Math.round(15 + ((meta.index + 1) / Math.max(1, meta.total)) * 75));
+          progressBar.style.width = `${pct}%`;
+          if (meta.firstAudioMs > 0) {
+            statusText.textContent =
+              `${meta.streaming ? "Streaming" : "Memproses"} ${arboVoice ? arboVoice.label : "Arbo Nano"} · TTFA ${Math.round(meta.firstAudioMs)} ms...`;
+          }
+        },
+      });
+    } catch (err) {
+      if (streamPlayer) {
+        streamPlayer.stop();
+        activeStreamStop = null;
+      }
+      throw err;
+    }
+
     rawAudio = result.audio;
+    firstAudioMs = result.firstAudioMs || 0;
+    usedStreaming = Boolean(result.streaming);
+    streamPlayed = Boolean(streamPlayer && streamPlayer.playedCount > 0);
   } else {
     const { ipa, inputIds, tokens } = legacyG2pFn(text, modelConfig, lang);
     statPhonemes.textContent = ipa || "-";
@@ -596,6 +740,10 @@ async function runSynthesis({ text, lang, speakerKey, dspRecipe, speed, modeLabe
   }
 
   if (signal && signal.aborted) {
+    if (streamPlayer) {
+      streamPlayer.stop();
+      activeStreamStop = null;
+    }
     return;
   }
   const inferenceTimeMs = performance.now() - startTime;
@@ -609,18 +757,33 @@ async function runSynthesis({ text, lang, speakerKey, dspRecipe, speed, modeLabe
 
   outputSection.classList.remove("hidden");
   audioPlayer.src = currentBlobUrl;
-  audioPlayer.play();
+  if (!streamPlayed) {
+    audioPlayer.play().catch(() => {});
+  }
 
   btnDownload.href = currentBlobUrl;
   btnDownload.download = `arbotts_${modeLabel.toLowerCase().replace(/[^a-z0-9]/g, "_")}_${Date.now()}.wav`;
 
   const durationSec = processedAudio.length / sampleRate;
   const rtf = durationSec > 0 ? (inferenceTimeMs / 1000) / durationSec : 0;
+  const xRt = inferenceTimeMs > 0 ? durationSec / (inferenceTimeMs / 1000) : 0;
 
   statPersona.textContent = modeLabel;
-  statLatency.textContent = `${Math.round(inferenceTimeMs)} ms`;
+  statLatency.textContent = usedStreaming && firstAudioMs > 0
+    ? `${Math.round(inferenceTimeMs)} ms (TTFA ${Math.round(firstAudioMs)} ms)`
+    : `${Math.round(inferenceTimeMs)} ms`;
   statDuration.textContent = `${durationSec.toFixed(2)} dtk`;
-  statRtf.textContent = `${rtf.toFixed(3)}x`;
+  statRtf.textContent = `${rtf.toFixed(3)}x (${xRt.toFixed(1)}x RT)`;
+
+  if (arboRuntime) {
+    progressBar.style.width = "100%";
+    const ttfaLabel = usedStreaming && firstAudioMs > 0 ? ` · TTFA ${Math.round(firstAudioMs)} ms` : "";
+    statusText.textContent = `Selesai: ${arboVoice ? arboVoice.label : "Arbo Nano"} · ${xRt.toFixed(1)}x RT${ttfaLabel}`;
+    statusHideTimer = setTimeout(() => {
+      statusCard.classList.add("hidden");
+      statusHideTimer = null;
+    }, 2200);
+  }
 
   outputSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
@@ -634,7 +797,7 @@ btnSynthesize.addEventListener("click", async () => {
   try {
     const speaker = SPEAKERS[selectedSpeaker] || SPEAKERS.arbo;
     const speed = parseFloat(speedRange.value);
-    const tierTag = arboVoice ? ` · Sam v3 E2E ${arboVoice.shortLabel}` : "";
+    const tierTag = arboVoice ? ` · v3.3.0 ${arboVoice.shortLabel}` : "";
 
     await runSynthesis({
       text: textInput.value,
@@ -695,6 +858,9 @@ btnCloneSynthesize.addEventListener("click", async () => {
     }
   }
 });
+
+// Prevent overlap when replaying the generated WAV while a live stream is finishing
+audioPlayer.addEventListener("play", stopStreamPlayback);
 
 // Auto-start on load
 window.addEventListener("DOMContentLoaded", () => {

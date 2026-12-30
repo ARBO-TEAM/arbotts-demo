@@ -160,15 +160,101 @@ export function createArboWasmModuleFactory(options = {}) {
       }
     }
 
+    const hasStreaming =
+      typeof exports.arbo_stream_start === "function" &&
+      typeof exports.arbo_stream_next === "function" &&
+      typeof exports.arbo_stream_stop === "function";
+
+    async function* synthesizeStream(
+      inputIds,
+      speed = 1.0,
+      { chunkFrames = 48, signal, onChunk } = {},
+    ) {
+      assertAlive();
+      throwIfAborted(signal);
+
+      const ids = toUint32Ids(inputIds);
+      if (ids.length === 0) {
+        return;
+      }
+      if (ids.length > resolvedMaxTokens) {
+        throw new RangeError(`Token sequence length ${ids.length} exceeds maxTokens ${resolvedMaxTokens}`);
+      }
+
+      if (!hasStreaming) {
+        const full = synthesize(ids, speed, signal);
+        if (full.length > 0) {
+          if (typeof onChunk === "function") await onChunk(full, 0);
+          yield full;
+        }
+        return;
+      }
+
+      const cf = Math.max(1, Math.trunc(Number(chunkFrames) || 48));
+      const idsBytes = ids.byteLength;
+      const idsPtr = exports.arbo_alloc(idsBytes);
+      if (!idsPtr) {
+        throw new Error("arbo_alloc failed for input_ids");
+      }
+      try {
+        new Uint32Array(memory.buffer, idsPtr, ids.length).set(ids);
+        const startRc = exports.arbo_stream_start(idsPtr, ids.length, Number(speed), cf);
+        if (startRc !== 0) {
+          const errMsg = readCString(memory, exports.arbo_error_ptr(), exports.arbo_error_len())
+            || `arbo_stream_start failed with code ${startRc}`;
+          throw new Error(errMsg);
+        }
+      } finally {
+        exports.arbo_free(idsPtr, idsBytes);
+      }
+
+      let chunkIndex = 0;
+      try {
+        while (true) {
+          assertAlive();
+          throwIfAborted(signal);
+          const rc = exports.arbo_stream_next();
+          if (rc === 0) {
+            break;
+          }
+          if (rc < 0) {
+            const errMsg = readCString(memory, exports.arbo_error_ptr(), exports.arbo_error_len())
+              || `arbo_stream_next failed with code ${rc}`;
+            throw new Error(errMsg);
+          }
+          throwIfAborted(signal);
+          const outPtr = exports.arbo_output_ptr();
+          const outLen = exports.arbo_output_len();
+          if (outLen > 0) {
+            const chunk = new Float32Array(new Float32Array(memory.buffer, outPtr, outLen));
+            if (typeof onChunk === "function") {
+              await onChunk(chunk, chunkIndex);
+            }
+            yield chunk;
+            chunkIndex += 1;
+          }
+        }
+      } finally {
+        if (!disposed) {
+          exports.arbo_stream_stop();
+        }
+      }
+    }
+
     function dispose() {
       if (disposed) return;
       disposed = true;
+      if (hasStreaming) {
+        exports.arbo_stream_stop();
+      }
       exports.arbo_destroy();
       exports.arbo_free(pdnPtr, pdnLen);
     }
 
     return {
       synthesize,
+      synthesizeStream,
+      hasStreaming,
       sampleRate: resolvedSampleRate,
       maxTokens: resolvedMaxTokens,
       memoryByteLength: () => memory.buffer.byteLength,

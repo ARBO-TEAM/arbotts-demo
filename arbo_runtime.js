@@ -1,5 +1,5 @@
-export const CACHE_DB_NAME = "ArboTTS_Cache_v5";
-export const LEGACY_CACHE_DB_NAME = "ArboTTS_Cache_v4";
+export const CACHE_DB_NAME = "ArboTTS_Cache_v6";
+export const LEGACY_CACHE_DB_NAME = "ArboTTS_Cache_v5";
 const CACHE_STORE_NAME = "models";
 
 export const DEFAULT_SAMPLE_RATE = 24000;
@@ -17,17 +17,18 @@ export const DEFAULT_VOICES_CONFIG = Object.freeze({
       tier: "tiny",
       label: "Arbo Nano Tiny",
       shortLabel: "Tiny",
-      sizeLabel: "0.97 MB br11",
-      coldSizeLabel: "1.05 MB br11",
+      sizeLabel: "0.64 MB br11",
+      coldSizeLabel: "0.74 MB br11",
       paramsLabel: "0.88M",
-      utmos: "2.610",
-      wer: "5.17%",
-      cer: "0.98%",
-      wasmRt: "23.77x RT",
+      utmos: "2.594",
+      wer: "5.41%",
+      cer: "1.12%",
+      wasmRt: "164.9x RT",
+      ttfaMs: "7.2 ms",
       gender: "male",
       sampleRate: DEFAULT_SAMPLE_RATE,
       modelUrl: "models/sam_tiny.pdn",
-      cacheKey: "sam_v3_e2e_tiny:models/sam_tiny.pdn",
+      cacheKey: "sam_v3_3_tiny:models/sam_tiny.pdn",
       gapScale: 1.0,
       leadKeepS: 0.025,
     }),
@@ -37,17 +38,18 @@ export const DEFAULT_VOICES_CONFIG = Object.freeze({
       tier: "nano",
       label: "Arbo Nano",
       shortLabel: "Nano",
-      sizeLabel: "2.41 MB br11",
-      coldSizeLabel: "2.49 MB br11",
+      sizeLabel: "1.50 MB br11",
+      coldSizeLabel: "1.60 MB br11",
       paramsLabel: "2.26M",
-      utmos: "2.774",
-      wer: "4.31%",
-      cer: "0.80%",
-      wasmRt: "12.61x RT",
+      utmos: "2.783",
+      wer: "4.82%",
+      cer: "0.79%",
+      wasmRt: "80.1x RT",
+      ttfaMs: "20.5 ms",
       gender: "male",
       sampleRate: DEFAULT_SAMPLE_RATE,
       modelUrl: "models/sam.pdn",
-      cacheKey: "sam_v3_e2e_nano:models/sam.pdn",
+      cacheKey: "sam_v3_3_nano:models/sam.pdn",
       gapScale: 1.0,
       leadKeepS: 0.025,
     }),
@@ -57,17 +59,18 @@ export const DEFAULT_VOICES_CONFIG = Object.freeze({
       tier: "plus",
       label: "Arbo Nano Plus",
       shortLabel: "Plus",
-      sizeLabel: "4.78 MB br11",
-      coldSizeLabel: "4.86 MB br11",
+      sizeLabel: "2.69 MB br11",
+      coldSizeLabel: "2.79 MB br11",
       paramsLabel: "4.64M",
-      utmos: "3.097",
-      wer: "4.28%",
-      cer: "0.87%",
-      wasmRt: "9.62x RT",
+      utmos: "3.202",
+      wer: "4.34%",
+      cer: "0.81%",
+      wasmRt: "58.8x RT",
+      ttfaMs: "35.8 ms",
       gender: "male",
       sampleRate: DEFAULT_SAMPLE_RATE,
       modelUrl: "models/sam_plus.pdn",
-      cacheKey: "sam_v3_e2e_plus:models/sam_plus.pdn",
+      cacheKey: "sam_v3_3_plus:models/sam_plus.pdn",
       gapScale: 1.0,
       leadKeepS: 0.025,
     }),
@@ -427,6 +430,14 @@ export class ArboWasmRuntime {
     return this._backendTier;
   }
 
+  get hasStreaming() {
+    return Boolean(
+      this._backend &&
+      this._backend.hasStreaming !== false &&
+      typeof this._backend.synthesizeStream === "function"
+    );
+  }
+
   get disposed() {
     return this._disposed;
   }
@@ -540,7 +551,7 @@ export class ArboWasmRuntime {
 
   async synthesizeStream(
     chunks,
-    { speed = 1.0, gapScale = 1.0, leadKeepS = 0.025, signal, onChunk } = {}
+    { speed = 1.0, gapScale = 1.0, leadKeepS = 0.025, chunkFrames = 48, signal, onChunk } = {}
   ) {
     this._assertReady();
     throwIfAborted(signal);
@@ -551,33 +562,90 @@ export class ArboWasmRuntime {
         firstAudioMs: 0,
         totalMs: 0,
         chunkCount: 0,
+        frameChunkCount: 0,
+        streaming: this.hasStreaming,
       };
     }
 
     const startTime = typeof performance !== "undefined" ? performance.now() : Date.now();
     const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
     const outputs = [];
+    const useBackendStream = this.hasStreaming;
     let firstAudioMs = 0;
+    let hasFirstAudio = false;
+    let frameChunkCount = 0;
 
     for (let i = 0; i < chunks.length; i++) {
       throwIfAborted(signal);
       const ids = normalizeInputIds(chunks[i]);
-      const chunkAudio = await this.synthesize(ids, { speed, signal });
-      throwIfAborted(signal);
-
-      if (i === 0) {
-        firstAudioMs = now() - startTime;
+      if (ids.length === 0) {
+        outputs.push(new Float32Array(0));
+        continue;
+      }
+      if (ids.length > this._maxTokens) {
+        throw new RangeError(`Token sequence length ${ids.length} exceeds maxTokens ${this._maxTokens}`);
       }
 
-      outputs.push(chunkAudio);
-      if (typeof onChunk === "function") {
-        onChunk(chunkAudio, {
-          index: i,
-          total: chunks.length,
-          tokenCount: ids.length,
-          firstAudioMs,
-          sampleRate: this._sampleRate,
-        });
+      if (useBackendStream) {
+        const subChunks = [];
+        let subLen = 0;
+        let frameIndex = 0;
+        for await (const rawFrame of this._backend.synthesizeStream(ids, Number(speed), { chunkFrames, signal })) {
+          throwIfAborted(signal);
+          const frameAudio = rawFrame instanceof Float32Array ? new Float32Array(rawFrame) : Float32Array.from(rawFrame);
+          if (frameAudio.length === 0) continue;
+
+          if (!hasFirstAudio) {
+            firstAudioMs = now() - startTime;
+            hasFirstAudio = true;
+          }
+          subChunks.push(frameAudio);
+          subLen += frameAudio.length;
+          frameChunkCount += 1;
+
+          if (typeof onChunk === "function") {
+            onChunk(frameAudio, {
+              index: i,
+              frameIndex,
+              total: chunks.length,
+              tokenCount: ids.length,
+              firstAudioMs,
+              sampleRate: this._sampleRate,
+              streaming: true,
+            });
+          }
+          frameIndex += 1;
+        }
+
+        const merged = new Float32Array(subLen);
+        let offset = 0;
+        for (const sub of subChunks) {
+          merged.set(sub, offset);
+          offset += sub.length;
+        }
+        outputs.push(merged);
+      } else {
+        const chunkAudio = await this.synthesize(ids, { speed, signal });
+        throwIfAborted(signal);
+
+        if (!hasFirstAudio) {
+          firstAudioMs = now() - startTime;
+          hasFirstAudio = true;
+        }
+
+        outputs.push(chunkAudio);
+        frameChunkCount += 1;
+        if (typeof onChunk === "function") {
+          onChunk(chunkAudio, {
+            index: i,
+            frameIndex: 0,
+            total: chunks.length,
+            tokenCount: ids.length,
+            firstAudioMs,
+            sampleRate: this._sampleRate,
+            streaming: false,
+          });
+        }
       }
     }
 
@@ -593,6 +661,8 @@ export class ArboWasmRuntime {
       firstAudioMs,
       totalMs,
       chunkCount: outputs.length,
+      frameChunkCount,
+      streaming: useBackendStream,
     };
   }
 

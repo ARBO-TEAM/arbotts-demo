@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ArboTTS v3.1 | Sintesis Suara Bilingual Apache-2.0 22.05 kHz (Nina v3.0 &amp; Omar v3.1) &amp; Studio WebAssembly</title>
-  <meta name="description" content="ArboTTS v3.1 menghadirkan dua model VITS bilingual ID-EN 22.05 kHz berlisensi komersial Apache-2.0, Nina v3.0 (wanita) dan Omar v3.1 (pria) dalam bobot FP32 standar 60.57 MB, serta studio WebAssembly Arbo Nano Sam v3 End-to-End (Tiny 0.97 MB, Nano 2.41 MB, Plus 4.78 MB br11, native 24 kHz, bebas GPL) yang berjalan langsung di browser.">
+  <title>ArboTTS v3.3.0 | Sintesis Suara Bilingual Apache-2.0 22.05 kHz &amp; Studio WebAssembly Streaming 24 kHz</title>
+  <meta name="description" content="ArboTTS v3.3.0 menghadirkan studio WebAssembly streaming Arbo Nano Sam v3 (Tiny 0.64 MB, Nano 1.50 MB, Plus 2.69 MB br11, native 24 kHz, bebas GPL) dengan engine arbo_wasm i16 SIMD 70.0 kB br11, serta dua model VITS bilingual ID-EN 22.05 kHz Apache-2.0, Nina v3.0 dan Omar v3.1 (60.57 MB FP32).">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%239E331A'/%3E%3Cpath d='M7 16h3m3-6v12m4-9v6m4-11v16m4-8h2' stroke='%23F7F4EE' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,7 +38,7 @@
           </svg>
         </span>
         <span class="wordmark-title">ArboTTS</span>
-        <span class="wordmark-version">v3.1</span>
+        <span class="wordmark-version">v3.3</span>
       </a>
 
       <nav class="site-nav" aria-label="Navigasi utama">
@@ -90,7 +90,7 @@
         <a class="nav-link" href="#studio">Studio WASM</a>
         <a class="nav-link" href="#nina">Suara 22 kHz</a>
         <a class="nav-link" href="#arsitektur">Arsitektur</a>
-        <a class="nav-link" href="#rilis">Rilis v3.1.0</a>
+        <a class="nav-link" href="#rilis">Rilis v3.3.0</a>
       </nav>
     </div>
   </header>
@@ -104,7 +104,7 @@
             Sintesis suara bilingual <em>22.05 kHz</em> Apache-2.0 di CPU dan browser.
           </h1>
           <p class="hero-lead">
-            ArboTTS v3.1 menghadirkan dua model VITS bilingual Indonesia-Inggris 22.05 kHz berlisensi komersial Apache-2.0, Nina v3.0 (wanita) dan Omar v3.1 (pria), dalam bobot FP32 standar 60.57 MB yang diuji pada ARBO-TTS-Bench-ID (120/120). Di sisi browser, studio WebAssembly kini memakai trio Arbo Nano Sam v3 End-to-End (24 kHz, 0.97 sampai 4.78 MB br11, bebas GPL) lewat <code>arbo_wasm</code> dan <code>arbo-g2p</code> tanpa server.
+            ArboTTS v3.3.0 memadukan dua model VITS bilingual Indonesia-Inggris 22.05 kHz berlisensi komersial Apache-2.0, Nina v3.0 (wanita) dan Omar v3.1 (pria) dalam bobot FP32 standar 60.57 MB, dengan studio WebAssembly streaming terbaru di browser. Engine <code>arbo_wasm</code> i16 SIMD (70.0 kB br11) kini berjalan 6.4x sampai 6.9x lebih cepat dan memuat tiga model terkompresi Arbo Nano (24 kHz, 0.64 sampai 2.69 MB br11, bebas GPL) bersama <code>arbo-g2p</code> tanpa server.
           </p>
           <div class="hero-actions">
             <a class="btn-primary" href="https://github.com/ARBO-TEAM/arboTTS/releases/tag/v3.1.0" target="_blank" rel="noopener noreferrer">Rilis v3.1.0</a>
@@ -112,7 +112,7 @@
           </div>
         </div>
 
-        <aside class="metrics-ledger" aria-label="Ringkasan metrik terukur ArboTTS v3.1">
+        <aside class="metrics-ledger" aria-label="Ringkasan metrik terukur ArboTTS v3.3.0">
           <p class="ledger-heading">METRIK TERUKUR / ARBO-TTS-BENCH-ID (120/120)</p>
           <dl class="ledger-list">
             <div class="ledger-item">
@@ -477,7 +477,7 @@
             <h2 class="section-title">Sintesis WebAssembly Arbo Nano Sam v3 E2E (24 kHz, Bebas GPL)</h2>
           </div>
           <p class="section-desc">
-            Jalankan sintesis bilingual Bahasa Indonesia dan Inggris native 24 kHz mono memakai <code>arbo_wasm</code> (53.5 kB br11 relaxed-simd), <code>arbo-g2p</code> JS (27.9 kB br11, tanpa <code>espeak-ng</code>), dan pilihan tiga model Sam v3 End-to-End (Tiny 0.97 MB, Nano 2.41 MB, Plus 4.78 MB br11). Hanya model yang dipilih yang diunduh lalu disimpan di IndexedDB (<code>ArboTTS_Cache_v5</code>), sehingga teks dan audio referensi tetap di perangkat Anda.
+            Jalankan sintesis streaming bilingual Bahasa Indonesia dan Inggris native 24 kHz mono memakai <code>arbo_wasm</code> i16 SIMD (70.0 kB br11, mendukung streaming per-chunk), <code>arbo-g2p</code> JS (27.9 kB br11, tanpa <code>espeak-ng</code>), dan tiga model terkompresi <code>.pdn</code> v1 (Tiny 0.64 MB, Nano 1.50 MB, Plus 2.69 MB br11). Hanya tier yang dipilih yang diunduh lalu disimpan di IndexedDB (<code>ArboTTS_Cache_v6</code>), sehingga teks dan audio referensi tetap di perangkat Anda.
           </p>
         </div>
 
@@ -491,30 +491,30 @@
 
           <div class="tier-selector" role="group" aria-labelledby="tier-selector-label">
             <div class="tier-selector-head">
-              <span id="tier-selector-label" class="field-label">Tier model Sam v3 E2E (24 kHz)</span>
-              <span id="active-tier-summary" class="tier-payload-note">Aktif: Arbo Nano · 2.41 MB br11 model / 2.49 MB br11 total dingin · 2.26M param</span>
+              <span id="tier-selector-label" class="field-label">Tier model Sam v3 E2E (24 kHz · v3.3.0)</span>
+              <span id="active-tier-summary" class="tier-payload-note">Aktif: Arbo Nano · 1.50 MB br11 model / 1.60 MB br11 total dingin · 2.26M param · 80.1x RT · TTFA 20.5 ms</span>
             </div>
             <div class="tier-selector-grid">
               <button type="button" class="model-tier-btn" data-tier="sam_tiny" aria-pressed="false">
                 <span class="model-tier-top">
                   <span class="model-tier-name">Tiny</span>
-                  <span class="model-tier-size">0.97 MB br11</span>
+                  <span class="model-tier-size">0.64 MB br11</span>
                 </span>
-                <span class="model-tier-meta">0.88M · UTMOS 2.610 · 23.77x RT</span>
+                <span class="model-tier-meta">0.88M · UTMOS 2.594 · 164.9x RT · TTFA 7.2 ms</span>
               </button>
               <button type="button" class="model-tier-btn active" data-tier="sam" aria-pressed="true">
                 <span class="model-tier-top">
                   <span class="model-tier-name">Nano <span class="model-tier-badge">Default</span></span>
-                  <span class="model-tier-size">2.41 MB br11</span>
+                  <span class="model-tier-size">1.50 MB br11</span>
                 </span>
-                <span class="model-tier-meta">2.26M · UTMOS 2.774 · 12.61x RT</span>
+                <span class="model-tier-meta">2.26M · UTMOS 2.783 · 80.1x RT · TTFA 20.5 ms</span>
               </button>
               <button type="button" class="model-tier-btn" data-tier="sam_plus" aria-pressed="false">
                 <span class="model-tier-top">
                   <span class="model-tier-name">Plus</span>
-                  <span class="model-tier-size">4.78 MB br11</span>
+                  <span class="model-tier-size">2.69 MB br11</span>
                 </span>
-                <span class="model-tier-meta">4.64M · UTMOS 3.097 · 9.62x RT</span>
+                <span class="model-tier-meta">4.64M · UTMOS 3.202 · 58.8x RT · TTFA 35.8 ms</span>
               </button>
             </div>
           </div>
@@ -788,32 +788,32 @@
               </tr>
               <tr>
                 <td>
-                  <span class="tier-name">Arbo Nano Plus (Sam v3 E2E, 2A s10k)</span>
-                  <span class="tier-file">sam_plus.pdn (INT8)</span>
+                  <span class="tier-name">Arbo Nano Plus (Sam v3 Wave 3, .pdn v1)</span>
+                  <span class="tier-file">sam_plus.pdn</span>
                 </td>
-                <td class="mono-cell">4.78 MB br11</td>
+                <td class="mono-cell">2.69 MB br11</td>
                 <td class="mono-cell">24.00 kHz</td>
-                <td>Native 24 kHz mono, 4.64M param (4.48 MB ONNX br11 / 4.78 MB .pdn br11, total dingin 4.86 MB br11). Bench-ID (120/120): UTMOS 3.097, WER 4.28%, CER 0.87%. Kecepatan 43.3x RT CPU, 9.62x RT WASM relaxed-simd</td>
+                <td>Native 24 kHz mono, 4.64M param (total dingin 2.79 MB br11). Bench-ID (120/120): UTMOS 3.202, WER 4.34%, CER 0.81%. WASM i16 SIMD 58.8x RT, TTFA 35.8 ms</td>
                 <td>Browser WebAssembly kualitas tinggi (aktif di Studio WASM)</td>
               </tr>
               <tr>
                 <td>
-                  <span class="tier-name">Arbo Nano (Sam v3 E2E, 2B s8k · Default)</span>
-                  <span class="tier-file">sam.pdn (INT8)</span>
+                  <span class="tier-name">Arbo Nano (Sam v3, .pdn v1 · Default)</span>
+                  <span class="tier-file">sam.pdn</span>
                 </td>
-                <td class="mono-cell">2.41 MB br11</td>
+                <td class="mono-cell">1.50 MB br11</td>
                 <td class="mono-cell">24.00 kHz</td>
-                <td>Native 24 kHz mono, 2.26M param / 2.24M .pdn (2.21 MB ONNX br11 / 2.41 MB .pdn br11, total dingin 2.49 MB br11). Bench-ID (120/120): UTMOS 2.774, WER 4.31%, CER 0.80%. Kecepatan 50.3x RT CPU, 12.61x RT WASM relaxed-simd</td>
+                <td>Native 24 kHz mono, 2.26M param (total dingin 1.60 MB br11). Bench-ID (120/120): UTMOS 2.783, WER 4.82%, CER 0.79%. WASM i16 SIMD 80.1x RT, TTFA 20.5 ms</td>
                 <td>Browser WebAssembly seimbang (aktif sebagai default di Studio WASM)</td>
               </tr>
               <tr>
                 <td>
-                  <span class="tier-name">Arbo Nano Tiny (Sam v3 E2E, 2C s6k)</span>
-                  <span class="tier-file">sam_tiny.pdn (INT8)</span>
+                  <span class="tier-name">Arbo Nano Tiny (Sam v3, .pdn v1)</span>
+                  <span class="tier-file">sam_tiny.pdn</span>
                 </td>
-                <td class="mono-cell">0.97 MB br11</td>
+                <td class="mono-cell">0.64 MB br11</td>
                 <td class="mono-cell">24.00 kHz</td>
-                <td>Native 24 kHz mono, 0.88M param (0.90 MB ONNX br11 / 0.97 MB .pdn br11, total dingin 1.05 MB br11). Bench-ID (120/120): UTMOS 2.610, WER 5.17%, CER 0.98%. Kecepatan 61.0x RT CPU, 23.77x RT WASM relaxed-simd</td>
+                <td>Native 24 kHz mono, 0.88M param (total dingin 0.74 MB br11). Bench-ID (120/120): UTMOS 2.594, WER 5.41%, CER 1.12%. WASM i16 SIMD 164.9x RT, TTFA 7.2 ms</td>
                 <td>Browser WebAssembly bandwidth rendah (aktif di Studio WASM)</td>
               </tr>
               <tr>
@@ -884,9 +884,9 @@ tts_omar.speak(
           </div>
 
           <aside class="release-panel">
-            <h3>Rilis v3.1.0 &amp; v3.0.0 (Apache-2.0)</h3>
+            <h3>Rilis v3.3.0 WebAssembly &amp; VITS v3</h3>
             <p>
-              Unduh bobot ONNX FP32 komersial Omar v3.1 dan Nina v3.0 dari GitHub Releases atau Hugging Face, lalu tinjau hasil evaluasi pada ARBO-TTS-Bench-ID (120/120).
+              Studio browser v3.3.0 memakai engine <code>arbo_wasm</code> i16 SIMD streaming dan tiga model terkompresi <code>.pdn</code> v1. Bobot ONNX FP32 komersial Omar v3.1 dan Nina v3.0 tetap tersedia di GitHub Releases serta Hugging Face.
             </p>
             <ul class="release-list">
               <li>
@@ -899,15 +899,19 @@ tts_omar.speak(
               </li>
               <li>
                 <code>sam_plus.pdn</code>
-                <span class="release-size">4.78 MB br11</span>
+                <span class="release-size">2.69 MB br11</span>
               </li>
               <li>
                 <code>sam.pdn</code>
-                <span class="release-size">2.41 MB br11</span>
+                <span class="release-size">1.50 MB br11</span>
               </li>
               <li>
                 <code>sam_tiny.pdn</code>
-                <span class="release-size">0.97 MB br11</span>
+                <span class="release-size">0.64 MB br11</span>
+              </li>
+              <li>
+                <code>arbo_wasm_relaxed.wasm</code>
+                <span class="release-size">70.0 kB br11</span>
               </li>
             </ul>
             <div class="release-actions">
@@ -926,7 +930,7 @@ tts_omar.speak(
   <footer class="site-footer">
     <div class="shell footer-inner">
       <div class="footer-meta">
-        <p><strong>ArboTTS v3.1</strong> oleh ARBO-TEAM. Model Nina v3.0 dan Omar v3.1 berlisensi Apache-2.0; kode demo berlisensi MIT.</p>
+        <p><strong>ArboTTS v3.3.0</strong> oleh ARBO-TEAM. Model Nina v3.0 dan Omar v3.1 berlisensi Apache-2.0; kode demo berlisensi MIT.</p>
         <p>Seluruh sintesis di Studio WASM dan analisis kloning suara berjalan lokal di browser Anda melalui <code>arbo_wasm</code> + <code>arbo-g2p</code> (bebas GPL, tanpa <code>espeak-ng</code>). Provenansi Apache-2.0 Arbo Nano: <code>Paradee-8M v1.1</code> dan <code>Ekam/Libra-TTS</code>.</p>
       </div>
       <nav class="footer-links" aria-label="Tautan proyek">
